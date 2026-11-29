@@ -73,6 +73,8 @@ class IoOperationsTool(BaseTool):
             except Exception as e:
                 return f"Error reading file: {e}"
         elif action == "write":
+            if "content" not in args:
+                return "Error: Missing content for write. Include the complete text in the content argument."
             safe_path.parent.mkdir(parents=True, exist_ok=True)
             try:
                 safe_path.write_text(content, "utf-8")

@@ -119,6 +119,46 @@ export async function callLlm(messages, tools, model) {
   return data.choices[0].message;
 }
 
+// Gemma frequently puts literal line breaks inside a quoted value (a haiku,
+// code snippet, etc.). JSON forbids raw control characters in strings, so
+// escape them before parsing. Existing backslash escapes are left alone.
+function escapeControlCharsInStrings(text) {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (const ch of text) {
+    if (escaped) {
+      out += ch;
+      escaped = false;
+      continue;
+    }
+    if (inString && ch === "\\") {
+      out += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      out += ch;
+      continue;
+    }
+    if (inString && ch === "\n") {
+      out += "\\n";
+      continue;
+    }
+    if (inString && ch === "\r") {
+      out += "\\r";
+      continue;
+    }
+    if (inString && ch === "\t") {
+      out += "\\t";
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
 export function parseGemmaToolCalls(text) {
   if (!text) return null;
   if (
@@ -173,6 +213,7 @@ export function parseGemmaToolCalls(text) {
     try {
       var argsStr = "{" + argsRaw.replace(/<\|"\|>/g, '"') + "}";
       argsStr = argsStr.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3');
+      argsStr = escapeControlCharsInStrings(argsStr);
       JSON.parse(argsStr);
       toolCalls.push({
         id: "call_" + Date.now() + "_" + toolCalls.length,

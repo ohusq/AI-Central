@@ -33,7 +33,8 @@ const MAX_NUDGES = 3;
 const retryNudge = (failures) =>
   `The previous tool call failed (${failures.join("; ")}). ` +
   "Do not give up and do not ask me for details. " +
-  "Call the tool again now with a different query or action.";
+  "Call the tool again now, corrected, and include every required argument " +
+  "(for a write, put the complete text in the content argument).";
 
 export function loadConversations() {
   try {
@@ -274,14 +275,43 @@ export async function sendMessage(text) {
     for (let i = 0; i < toolCalls.length; i++) {
       const tc = toolCalls[i];
       const fn = tc.function;
-      let args;
+      let args = {};
+      let validationError = null;
       try {
         args = JSON.parse(fn.arguments);
       } catch {
-        args = {};
+        validationError = "Malformed tool arguments";
+      }
+
+      // Never write an empty file: a failed parse or a truncated response
+      // would otherwise create an empty file while the text stayed in the
+      // assistant's message. Fail here so the model retries with full content.
+      if (
+        !validationError &&
+        fn.name === "io_operations" &&
+        String(args.action).toLowerCase() === "write" &&
+        (typeof args.content !== "string" || args.content.length === 0)
+      ) {
+        validationError =
+          "Refusing to write an empty file. Put the complete text in the content argument.";
       }
 
       const index = addToolCall(fn.name, args);
+      if (validationError) {
+        failures.push(validationError);
+        setToolStatus(index, "error");
+        setToolDetail(index, `Error: ${validationError}`);
+        storedCalls[i].status = "error";
+        storedCalls[i].detail = `Error: ${validationError}`;
+        conv.messages.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          content: `Error: ${validationError}`,
+          name: fn.name,
+        });
+        continue;
+      }
+
       try {
         const toolResult = await executeTool(fn.name, args);
         setToolStatus(index, "success");
