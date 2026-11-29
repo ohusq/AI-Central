@@ -1,29 +1,50 @@
 import os
 
-from ..helpers import resolve_path, truncate
+from ..helpers import resolve_io_path, truncate
 from .base import BaseTool
 
 
 class IoOperationsTool(BaseTool):
     name = "io_operations"
-    description = "Read, write, list, or delete files on the local filesystem."
+    description = (
+        "Read, write, list, or delete files. Confined to the AI Central "
+        "workspace folder unless the user explicitly names another location."
+    )
 
     def execute(self, args):
+        from ..config import IO_SANDBOX_DIR
+
         action = args.get("action", "").strip()
         path = args.get("path", "").strip()
         content = args.get("content", "")
+        allow_outside = bool(args.get("allow_outside", False))
         if not action:
             return "No action specified. Use read, write, list, or delete."
         if action != "list" and not path:
             return "No path specified."
-        if action == "list":
-            from ..config import WORKSPACE_DIR
 
-            target = resolve_path(path) if path else WORKSPACE_DIR
+        sandbox = IO_SANDBOX_DIR.resolve()
+        sandbox.mkdir(parents=True, exist_ok=True)
+
+        def check_scope(target):
+            if not allow_outside and not target.is_relative_to(sandbox):
+                return (
+                    f"Error: Access denied. {path or '.'} is outside the AI "
+                    f"Central workspace ({sandbox}). Only files inside that "
+                    "folder are available unless the user explicitly names "
+                    "another path and allows it in Settings."
+                )
+            return None
+
+        if action == "list":
+            target = resolve_io_path(path)
+            blocked = check_scope(target)
+            if blocked:
+                return blocked
             if not target.exists():
                 return f"Path does not exist: {target}"
             if target.is_file():
-                return f"{path} is a file ({target.stat().st_size} bytes)"
+                return f"{path or '.'} is a file ({target.stat().st_size} bytes)"
             entries = sorted(os.listdir(target))
             lines = []
             for e in entries[:50]:
@@ -37,7 +58,12 @@ class IoOperationsTool(BaseTool):
                 if lines
                 else "Directory is empty."
             )
-        safe_path = resolve_path(path)
+
+        safe_path = resolve_io_path(path)
+        blocked = check_scope(safe_path)
+        if blocked:
+            return blocked
+
         if action == "read":
             if not safe_path.is_file():
                 return f"File not found: {path}"

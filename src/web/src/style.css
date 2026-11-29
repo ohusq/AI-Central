@@ -407,10 +407,15 @@ body.sent .result-container::-webkit-scrollbar-corner {
 }
 
 .user-message {
-  margin-top: 20px;
   background: #1e1e1e;
   border: 1px solid #333;
   color: #ccc;
+}
+
+/* Keep the initial offset, but don't stack a margin on top of the flex gap
+   for every later user message. */
+#chat-result > .message:first-child {
+  margin-top: 20px;
 }
 
 .ai-message {
@@ -1240,6 +1245,12 @@ body.sent .result-container::-webkit-scrollbar-corner {
   gap: 6px;
 }
 
+.perm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .perm-list-empty {
   color: #666;
   font-size: 13px;
@@ -1370,4 +1381,99 @@ body.sent .result-container::-webkit-scrollbar-corner {
   background: #2a1a1a;
   border-color: #5a2a2a;
   color: #e06666;
+}
+
+/* ── File access toggles ────────────────────────────────────────────────────── */
+
+.io-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.io-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.io-toggle-name {
+  font-size: 13px;
+  color: #ddd;
+}
+
+.io-toggle-desc {
+  font-size: 11px;
+  color: #777;
+}
+
+.io-switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.io-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.io-switch-track {
+  display: block;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: #333;
+  border: 1px solid #444;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.io-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #999;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.io-switch input:checked + .io-switch-track {
+  background: #2a4a6a;
+  border-color: #3a6a9a;
+}
+
+.io-switch input:checked + .io-switch-track::after {
+  transform: translateX(16px);
+  background: #66aaff;
+}
+
+.io-switch input:focus-visible + .io-switch-track {
+  outline: 2px solid #66aaff;
+  outline-offset: 2px;
+}
+
+.io-note {
+  font-size: 11px;
+  color: #666;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+/* Svelte mounts into #app; make its children direct flex children of <body>
+   so the existing body.sent layout and scrolling rules apply. */
+#app {
+  display: contents;
 }

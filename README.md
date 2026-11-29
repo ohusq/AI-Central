@@ -15,7 +15,8 @@ websites the tools fetch from).
 | Requirement | Why |
 | --- | --- |
 | **Python 3.14+** | The backend is written for 3.14 |
-| **[uv](https://docs.astral.sh/uv/)** | Installs dependencies and runs the app |
+| **[uv](https://docs.astral.sh/uv/)** | Installs dependencies and runs the server |
+| **Node.js 22.12+ and npm** | Builds the Svelte frontend (Node 20.19+ also works) |
 | **[LM Studio](https://lmstudio.ai/)** | Serves the AI model locally |
 | A model downloaded in LM Studio | Something with tool-calling support works best |
 
@@ -24,6 +25,8 @@ Check your versions:
 ```bash
 python3 --version   # should print 3.14 or newer
 uv --version
+node --version
+npm --version
 ```
 
 ---
@@ -35,14 +38,14 @@ uv --version
 3. Go to the **Developer** / **Local Server** tab and press **Start Server**.
 4. Confirm the server address is `http://localhost:1234`.
 
-Two settings matter a lot:
+One setting matters a lot:
 
-- **Enable CORS** - turn this on. Without it the browser cannot talk to LM Studio.
 - **Disable "Just-in-Time Model Loading"** - otherwise AI Central cannot tell
   which model is loaded and may pick the wrong one.
 
-> If the page shows a CORS or "cannot connect" alert later, it is almost always
-> one of these two settings.
+> CORS does **not** need to be enabled any more. The browser talks to the Flask
+> server, and Flask talks to LM Studio, so everything is same-origin from the
+> browser's point of view.
 
 ---
 
@@ -52,11 +55,17 @@ From the repository root:
 
 ```bash
 cd src
-uv sync
+uv sync                 # Python dependencies
+cd web
+npm install             # frontend dependencies
+npm run build           # writes the built site to src/site/
 ```
 
-`uv sync` creates a virtual environment in `src/.venv` and installs Flask,
-`requests`, and `cryptography`.
+`uv sync` creates `src/.venv` and installs Flask, `requests`, and
+`cryptography`. `npm install` installs Svelte, Vite, `marked`, and
+`highlight.js`.
+
+You only need to re-run `npm run build` after changing frontend source files.
 
 ---
 
@@ -67,12 +76,16 @@ cd src
 uv run python server.py
 ```
 
-You should see the server starting up without errors.
-
 Your browser opens automatically. If it does not, go to
 **http://localhost:8080**.
 
 Stop the server with `Ctrl+C`.
+
+For frontend development, run `npm run dev` from `src/web` in a second
+terminal and open **http://localhost:5173** instead. The dev server proxies
+`/v1` straight to LM Studio on port 1234 (so chat works even without Flask),
+and `/api`, `/tools`, and `/environment` to Flask on port 8080. Keep
+`server.py` running to use tools, Gmail settings, and file operations.
 
 ---
 
@@ -82,12 +95,21 @@ Type a message and press **Enter** (or click **Send**). Some things to try:
 
 - `What's the weather in London?`
 - `Search Wikipedia for the Voyager probes`
-- `Write a haiku to ~/Desktop/haiku.txt`
+- `Write a haiku to haiku.txt` (saved in the AI Central workspace folder)
 - `Look up the Python docs for asyncio.gather`
 - `What does the Shopify Liquid "money" filter do?`
 
-When a tool needs to touch your computer (like writing a file), a permission
-dialog appears. You can **Deny**, **Allow Once**, or **Always Allow**.
+When a tool needs your approval, a permission dialog appears. You can
+**Deny**, **Allow Once**, or **Always Allow**.
+
+### File access
+
+File tools are confined to `src/workspace/` by default. The assistant uses
+paths relative to that folder (for example `notes.txt`) and cannot reach
+other locations unless you name the exact file or folder in your request
+(for example `write it to ~/Desktop/notes.txt`). Use **Settings → File
+Access** to turn reading, writing, listing, deleting, or named outside paths
+on and off.
 
 ---
 
@@ -113,8 +135,8 @@ you will be asked for the master password to unlock Gmail.
 
 ```mermaid
 flowchart LR
-    B[Browser UI<br/>src/site] -->|chat + streaming| L[LM Studio<br/>localhost:1234]
-    B -->|tool calls| F[Flask server<br/>localhost:8080]
+    B[Browser UI<br/>Svelte] -->|chat + tools| F[Flask server<br/>localhost:8080]
+    F -->|chat proxy| L[LM Studio<br/>localhost:1234]
     F --> T[Tools<br/>src/server/tools]
     T --> W[Web APIs<br/>weather, docs, news]
     T --> D[(Shopify Liquid DB)]
@@ -122,18 +144,23 @@ flowchart LR
     T --> FS[Local files]
 ```
 
-- **`src/site/`** — the frontend. Plain HTML/CSS/JS, no build step.
-  - `index.html` loads every tool script, then `index.js`.
-  - `js/tools-core.js` holds the tool registry and permission system.
-  - `js/tools/tool-*.js` each register one tool with `registerTool({...})`.
+- **`src/web/`** — the Svelte frontend source.
+  - `src/App.svelte` sets up the page and mounts the modals.
+  - `src/components/` holds the sidebar, chat view, message bubbles, and
+    dialogs.
+  - `src/lib/chat.js` owns conversations, streaming, retries, and tool loops.
+  - `src/lib/tools.js` is the tool registry and permission system.
+  - `src/lib/llm.js` builds prompts and parses Gemma-style tool calls.
+  - `src/tools/tool-*.js` each register one tool with `registerTool({...})`.
+    Every matching file is imported automatically by `src/main.js`.
+  - `src/style.css` is the original stylesheet (unchanged).
+- **`src/site/`** — generated build output, served by Flask. Don't edit it by
+  hand; run `npm run build`.
 - **`src/server/`** — the Flask backend.
-  - `routes.py` serves the site, proxies LM Studio, and runs tools.
+  - `routes.py` serves the built site, proxies LM Studio, and runs tools.
   - `tools/` contains one class per tool, all registered in `tools/__init__.py`.
   - `helpers.py` has shared HTTP, HTML-cleaning, and path helpers.
   - `db/shopify_liquid.db` is a searchable SQLite copy of the Liquid docs (June 2026).
-
-The browser talks to LM Studio directly for chat, and to Flask for anything
-that needs the local machine or a server-side secret.
 
 ---
 
@@ -158,9 +185,11 @@ class MyTool(BaseTool):
 Register it in `src/server/tools/__init__.py` by adding it to the list passed to
 `TOOL_EXECUTORS`.
 
-**2. Frontend** — create `src/site/js/tools/tool-my_tool.js`:
+**2. Frontend** — create `src/web/src/tools/tool-my_tool.js`:
 
 ```javascript
+import { callFlaskTool, registerTool } from "../lib/tools.js";
+
 registerTool({
   name: "my_tool",
   description: "Does something useful.",
@@ -178,10 +207,10 @@ registerTool({
 });
 ```
 
-Then add `<script src="js/tools/tool-my_tool.js" defer></script>` to
-`src/site/index.html` next to the other tool scripts.
+No script tag or import list is needed: `src/main.js` automatically imports
+every `tool-*.js` file in that directory. Then rebuild with `npm run build`.
 
-Finally, mention the tool in the system prompt in `src/site/js/index.js`
+Finally, mention the tool in the system prompt in `src/web/src/lib/llm.js`
 (`buildSystemPrompt`) so the model knows it exists.
 
 ---
@@ -190,11 +219,11 @@ Finally, mention the tool in the system prompt in `src/site/js/index.js`
 
 | Symptom | Fix |
 | --- | --- |
-| "Cannot connect to LM Studio" | Start the local server in LM Studio |
-| "CORS error" | Enable CORS in LM Studio's Local Server settings |
+| "Cannot connect to LM Studio" | Start the local server in LM Studio, and make sure `server.py` is running |
 | "No model loaded" | Load a model in LM Studio |
 | "Please disable Just-in-Time Model Loading" | Turn that option off in LM Studio |
 | Port 8080 already in use | Stop the other process, or change `port` in `src/server/__init__.py` |
+| Blank page after pulling changes | Run `cd src/web && npm install && npm run build` |
 | Gmail says "locked" | Open Settings and unlock with your master password |
 
 ---
@@ -203,7 +232,12 @@ Finally, mention the tool in the system prompt in `src/site/js/index.js`
 
 ```bash
 cd src
-uv sync                 # install / update dependencies
+uv sync                 # install / update Python dependencies
 uv run python server.py # start the app
 uv run ruff check .     # lint the Python code
+
+cd src/web
+npm install             # install frontend dependencies
+npm run dev             # dev server on :5173 (requires server.py on :8080)
+npm run build           # rebuild src/site/
 ```

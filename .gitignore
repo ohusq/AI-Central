@@ -1,4 +1,7 @@
 /src/.venv
+/src/web/node_modules
+/src/workspace/*
+!/src/workspace/.gitkeep
 
 __pycache__/
 *.pyc

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from flask import Response, jsonify, request, send_from_directory, stream_with_context
 
-from .config import LM_STUDIO_URL, SITE_DIR, WORKSPACE_DIR
+from .config import IO_SANDBOX_DIR, LM_STUDIO_URL, SITE_DIR, WEB_DIR
 from .helpers import lm_studio_request
 from .tools import TOOL_EXECUTORS
 
@@ -21,7 +21,7 @@ def register_routes(app):
             "desktop": str(home / "Desktop"),
             "documents": str(home / "Documents"),
             "downloads": str(home / "Downloads"),
-            "workspace": str(WORKSPACE_DIR),
+            "workspace": str(IO_SANDBOX_DIR),
         })
 
     @app.route("/")
@@ -30,7 +30,7 @@ def register_routes(app):
 
     @app.route("/favicon.ico")
     def serve_favicon():
-        return send_from_directory(SITE_DIR, "favicon.ico")
+        return send_from_directory(WEB_DIR, "favicon.ico", mimetype="image/x-icon")
 
     @app.route("/<path:filename>")
     def serve_static(filename):

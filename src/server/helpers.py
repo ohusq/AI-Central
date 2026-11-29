@@ -120,3 +120,22 @@ def resolve_path(path_str):
         rest = Path(*parts[1:]) if len(parts) > 1 else Path(".")
         return (base / rest).resolve()
     return (WORKSPACE_DIR / path_str).resolve()
+
+
+def resolve_io_path(path_str):
+    """Like resolve_path, but relative paths live in the IO sandbox folder."""
+    from .config import IO_SANDBOX_DIR, _USER_FOLDERS
+
+    if not path_str:
+        return IO_SANDBOX_DIR.resolve()
+    if path_str.startswith("~"):
+        return (Path.home() / path_str.lstrip("~\\/")).resolve()
+    user_path = Path(path_str)
+    if user_path.is_absolute():
+        return user_path.resolve()
+    parts = user_path.parts
+    if parts and parts[0].lower() in _USER_FOLDERS:
+        base = _USER_FOLDERS[parts[0].lower()]
+        rest = Path(*parts[1:]) if len(parts) > 1 else Path(".")
+        return (base / rest).resolve()
+    return (IO_SANDBOX_DIR / path_str).resolve()
