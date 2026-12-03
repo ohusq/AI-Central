@@ -1,6 +1,7 @@
 from flask import Flask
 
-from .config import IO_SANDBOX_DIR, LM_STUDIO_URL, SITE_DIR
+from .config import IO_SANDBOX_DIR, SITE_DIR
+from .provider import get_connection
 from .routes import register_routes
 
 
@@ -21,7 +22,8 @@ def main():
     port = 8080
     url = f"http://localhost:{port}"
     print(f"AI-Central server running at {url}")
-    print(f"Proxying LM Studio at {LM_STUDIO_URL}")
+    base_url, _api_key, label = get_connection()
+    print(f"Proxying {label} at {base_url}")
     print(f"Serving static files from {SITE_DIR}")
     print(f"File workspace: {IO_SANDBOX_DIR}")
     print("Press Ctrl+C to stop.")

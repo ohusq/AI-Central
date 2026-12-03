@@ -1142,6 +1142,35 @@ body.sent .result-container::-webkit-scrollbar-corner {
   background: #3a2020;
 }
 
+/* ── Model provider settings ───────────────────────────────────────────────── */
+
+.provider-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.provider-card.active {
+  border-color: #3a6a9a;
+  background: #1a2028;
+}
+
+.provider-note {
+  color: #888;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 8px 0 12px;
+}
+
+.provider-note a {
+  color: #58a6ff;
+}
+
+.provider-note strong {
+  color: #bbb;
+  font-weight: 500;
+}
+
 /* ── Unlock modal ──────────────────────────────────────────────────────────── */
 
 .unlock-desc {

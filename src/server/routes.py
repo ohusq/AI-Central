@@ -4,8 +4,9 @@ from pathlib import Path
 
 from flask import Response, jsonify, request, send_from_directory, stream_with_context
 
-from .config import IO_SANDBOX_DIR, LM_STUDIO_URL, SITE_DIR, WEB_DIR
-from .helpers import lm_studio_request
+from . import provider
+from .config import IO_SANDBOX_DIR, SITE_DIR, WEB_DIR
+from .helpers import provider_request
 from .tools import TOOL_EXECUTORS
 
 
@@ -38,24 +39,26 @@ def register_routes(app):
 
     @app.route("/v1/models", methods=["GET"])
     def list_models():
-        result = lm_studio_request("GET", "/v1/models")
+        if provider.get_provider() == "openrouter" and not provider.is_unlocked():
+            return jsonify({"error": "OpenRouter is locked. Unlock it with your master password."}), 503
+        result = provider_request("GET", "/models")
         if "error" in result and not isinstance(result, list):
             return jsonify(result), 503
         return jsonify(result)
 
     @app.route("/v1/chat/completions", methods=["POST"])
     def chat_completions():
+        if provider.get_provider() == "openrouter" and not provider.is_unlocked():
+            return jsonify({"error": "OpenRouter is locked. Unlock it with your master password."}), 503
+
         body = request.get_json(silent=True) or {}
         is_stream = body.get("stream", False)
         timeout = 120
         import urllib.error
         import urllib.request
 
-        data = json.dumps(body).encode("utf-8")
-        req = urllib.request.Request(
-            LM_STUDIO_URL + "/v1/chat/completions", data=data, method="POST"
-        )
-        req.add_header("Content-Type", "application/json")
+        req = provider.build_request("/chat/completions", body, "POST")
+
         if is_stream:
 
             def generate():
@@ -68,11 +71,11 @@ def register_routes(app):
                         yield chunk
                 except urllib.error.HTTPError as e:
                     error_body = e.read().decode("utf-8", errors="replace")
-                    yield f"data: {json.dumps({'error': {'message': f'LM Studio error: {e.code}', 'details': error_body}})}\n\n".encode(
+                    yield f"data: {json.dumps({'error': {'message': provider.describe_error('http', e), 'details': error_body}})}\n\n".encode(
                         "utf-8"
                     )
                 except urllib.error.URLError as e:
-                    yield f"data: {json.dumps({'error': {'message': f'Cannot reach LM Studio: {e.reason}'}})}\n\n".encode(
+                    yield f"data: {json.dumps({'error': {'message': provider.describe_error('url', e)}})}\n\n".encode(
                         "utf-8"
                     )
                 except Exception as e:
@@ -91,14 +94,78 @@ def register_routes(app):
             except urllib.error.HTTPError as e:
                 return jsonify(
                     {
-                        "error": f"LM Studio error: {e.code}",
+                        "error": provider.describe_error("http", e),
                         "details": e.read().decode("utf-8", errors="replace"),
                     }
                 ), e.code
             except urllib.error.URLError as e:
-                return jsonify({"error": f"Cannot reach LM Studio: {e.reason}"}), 503
+                return jsonify({"error": provider.describe_error("url", e)}), 503
             except Exception as e:
                 return jsonify({"error": str(e)}), 500
+
+    # ── Model provider routes ─────────────────────────────────────────────────
+
+    @app.route("/api/provider/status", methods=["GET"])
+    def provider_status():
+        return jsonify({
+            "provider": provider.get_provider(),
+            "keyConfigured": provider.has_key(),
+            "unlocked": provider.is_unlocked(),
+            "keyHint": provider.key_hint(),
+        })
+
+    @app.route("/api/provider/setup", methods=["POST"])
+    def provider_setup():
+        data = request.get_json(silent=True) or {}
+        api_key = (data.get("apiKey") or "").strip()
+        master_password = data.get("masterPassword") or ""
+        if not api_key or not master_password:
+            return jsonify({"error": "API key and master password are required"}), 400
+        if len(master_password) < 4:
+            return jsonify({"error": "Master password must be at least 4 characters"}), 400
+
+        error = provider.verify_key(api_key)
+        if error:
+            return jsonify({"error": error}), 400
+
+        provider.save_key(api_key, master_password)
+        return jsonify({"success": True})
+
+    @app.route("/api/provider/select", methods=["POST"])
+    def provider_select():
+        data = request.get_json(silent=True) or {}
+        selected = data.get("provider", "")
+        if selected not in provider.PROVIDERS:
+            return jsonify({"error": f"Unknown provider: {selected}"}), 400
+        if selected == "openrouter":
+            if not provider.has_key():
+                return jsonify({"error": "Add an OpenRouter API key first"}), 400
+            if not provider.is_unlocked():
+                return jsonify({
+                    "error": "OpenRouter is locked. Unlock it with your master password first.",
+                    "locked": True,
+                }), 403
+        provider.set_provider(selected)
+        return jsonify({"success": True, "provider": selected})
+
+    @app.route("/api/provider/unlock", methods=["POST"])
+    def provider_unlock():
+        data = request.get_json(silent=True) or {}
+        master_password = data.get("masterPassword") or ""
+        if not provider.has_key():
+            return jsonify({"error": "No OpenRouter API key is saved"}), 400
+        if not master_password:
+            return jsonify({"error": "Master password is required"}), 400
+        try:
+            provider.unlock(master_password)
+        except Exception:
+            return jsonify({"error": "Incorrect master password"}), 403
+        return jsonify({"success": True})
+
+    @app.route("/api/provider/clear", methods=["POST"])
+    def provider_clear():
+        provider.clear_key()
+        return jsonify({"success": True})
 
     @app.route("/tools/execute", methods=["POST"])
     def execute_tool():

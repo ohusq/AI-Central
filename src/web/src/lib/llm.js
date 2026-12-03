@@ -114,7 +114,21 @@ export async function callLlm(messages, tools, model) {
       stream: false,
     }),
   });
-  if (!res.ok) throw new Error("API error: " + res.status);
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const body = await res.json();
+      detail =
+        (typeof body.error === "string"
+          ? body.error
+          : body.error?.message || body.detail || "") || "";
+    } catch {
+      // Keep the status-only message if the body is not JSON.
+    }
+    throw new Error(
+      detail ? `API error ${res.status}: ${detail}` : `API error: ${res.status}`,
+    );
+  }
   var data = await res.json();
   return data.choices[0].message;
 }

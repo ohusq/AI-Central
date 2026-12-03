@@ -23,6 +23,13 @@ import {
   getSystemPrompt,
   parseGemmaToolCalls,
 } from "./llm.js";
+import {
+  loadAvailableModels,
+  providerStatus,
+  refreshProviderStatus,
+  saveSelectedModel,
+  selectedModel,
+} from "./provider.js";
 
 const TOOL_TAG_RE = /<\|?tool_call\|?>[\s\S]*?<\|?tool_call\|?>/g;
 
@@ -123,6 +130,59 @@ function toolDetailFromArgs(toolName, args) {
   return preview;
 }
 
+// Models are discovered through Flask, so neither provider needs CORS and the
+// OpenRouter key never reaches the browser. Called again after a provider or
+// model change in Settings.
+export async function refreshModel() {
+  const status = get(providerStatus);
+  const label = status.provider === "openrouter" ? "OpenRouter" : "LM Studio";
+
+  if (status.provider === "openrouter" && status.keyConfigured && !status.unlocked) {
+    modelAvailable.set(false);
+    openModal("providerUnlock");
+    return;
+  }
+
+  try {
+    const models = await loadAvailableModels();
+    if (!models.length) {
+      modelAvailable.set(false);
+      alert(`No model available from ${label}.`);
+      return;
+    }
+
+    if (status.provider === "lmstudio") {
+      // Use the single loaded model, but keep any OpenRouter choice saved.
+      modelName.set(models[0]);
+      if (models.length > 1) {
+        alert(
+          "Please disable 'Just-in-Time Model Loading' in your LM Studio API, otherwise we can't check if a model is loaded in or auto-select the wrong one.",
+        );
+      }
+    } else {
+      const saved = get(selectedModel);
+      const id = models.includes(saved)
+        ? saved
+        : models.includes("openai/gpt-4o-mini")
+          ? "openai/gpt-4o-mini"
+          : models[0];
+      saveSelectedModel(id);
+    }
+
+    modelAvailable.set(true);
+  } catch (err) {
+    modelAvailable.set(false);
+    if (err instanceof TypeError) {
+      alert(
+        `Cannot connect to ${label}. Make sure the AI Central server is running (and LM Studio's local server, if you use it). Check the console (F12) for details.`,
+      );
+    } else {
+      console.error("Model discovery failed:", err);
+      alert(err.message || "Unexpected error, check the console (F12) for details.");
+    }
+  }
+}
+
 export async function initChat() {
   loadPermissions();
   loadIoSettings();
@@ -131,48 +191,8 @@ export async function initChat() {
   const all = get(conversations);
   currentConversationId.set(all.length > 0 ? all[0].id : createConversation().id);
 
-  // Model discovery now goes through Flask, so LM Studio does not need CORS.
-  try {
-    const res = await fetch("/v1/models");
-    let data;
-    try {
-      data = await res.json();
-    } catch (jsonErr) {
-      if (jsonErr instanceof SyntaxError) {
-        alert("Bad news, the JSON from the API is not valid. Check your console window for more information! (F12)");
-        console.error("Failed to parse /v1/models response:", jsonErr);
-        modelAvailable.set(false);
-        return;
-      }
-      throw jsonErr;
-    }
-
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-
-    const id = data.data?.[0]?.id;
-    if (!id) {
-      alert("No model loaded in LM Studio");
-      console.warn("No model loaded in LM Studio");
-      modelAvailable.set(false);
-    } else {
-      modelName.set(id);
-      if ((data.data?.length ?? 0) > 1) {
-        alert(
-          "Please disable 'Just-in-Time Model Loading' in your LM Studio API, otherwise we can't check if a model is loaded in or auto-select the wrong one.",
-        );
-      }
-    }
-  } catch (err) {
-    modelAvailable.set(false);
-    if (err instanceof TypeError) {
-      alert(
-        "Cannot connect to LM Studio. Make sure both the AI Central server and LM Studio's local server are running. Check the console (F12) for details.",
-      );
-    } else {
-      console.error("Unexpected error:", err);
-      alert("Unexpected error, check the console (F12) for details.");
-    }
-  }
+  await refreshProviderStatus();
+  await refreshModel();
 
   try {
     const envRes = await fetch("/environment");
@@ -459,10 +479,20 @@ export async function sendMessage(text) {
       });
 
       if (!response.ok) {
+        let detail = "";
+        try {
+          const body = await response.json();
+          detail =
+            typeof body.error === "string"
+              ? body.error
+              : body.error?.message || "";
+        } catch {
+          // Keep the status-only message if the body is not JSON.
+        }
         fadeReasoning();
         setTimeout(() => {
           live.reasoningVisible = false;
-          live.error = `Error: ${response.status} ${response.statusText}`;
+          live.error = `Error: ${detail || `${response.status} ${response.statusText}`}`;
           sync();
         }, 400);
         streamStartIndex.set(null);
@@ -474,6 +504,7 @@ export async function sendMessage(text) {
       const decoder = new TextDecoder();
       const nativeCalls = [];
       let buffer = "";
+      let streamError = null;
 
       while (true) {
         const readResult = await reader.read();
@@ -484,12 +515,21 @@ export async function sendMessage(text) {
         buffer = lines.pop();
 
         for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
+          if (streamError || !line.startsWith("data: ")) continue;
           const data = line.slice(6);
           if (data === "[DONE]") break;
 
           try {
             const json = JSON.parse(data);
+
+            // The Flask proxy sends provider errors as SSE frames.
+            if (json.error) {
+              streamError =
+                typeof json.error === "string"
+                  ? json.error
+                  : json.error.message || "Unknown provider error";
+              break;
+            }
 
             // Some models emit real tool-call deltas instead of Gemma markup.
             const deltaCalls = json.choices?.[0]?.delta?.tool_calls;
@@ -534,7 +574,10 @@ export async function sendMessage(text) {
             // Ignore malformed SSE frames.
           }
         }
+        if (streamError) break;
       }
+
+      if (streamError) throw new Error(streamError);
 
       if (tokenUsageSource === "estimated" && hasStarted && rawMarkdown) {
         totalTokens = Math.round(rawMarkdown.length / 4);

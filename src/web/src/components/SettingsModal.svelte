@@ -1,11 +1,27 @@
 <script>
-  import { closeModal, modals } from "../lib/stores.js";
+  import { closeModal, modelName, modals, openModal } from "../lib/stores.js";
   import { gmailStatus, handleGmailAction } from "../lib/gmail.js";
   import { listTools, setPermission } from "../lib/tools.js";
   import { ioSettings, setIoSetting } from "../lib/ioSettings.js";
+  import { refreshModel } from "../lib/chat.js";
+  import {
+    availableModels,
+    clearOpenRouterKey,
+    providerStatus,
+    refreshProviderStatus,
+    saveSelectedModel,
+    selectProvider,
+    selectedModel,
+    setupOpenRouter,
+  } from "../lib/provider.js";
 
   let tab = "services";
   let permissions = [];
+  let apiKey = "";
+  let masterPassword = "";
+  let masterConfirm = "";
+  let providerError = "";
+  let providerBusy = false;
 
   const ioOptions = [
     { key: "read", label: "Read files", desc: "Let the assistant open files inside the workspace" },
@@ -16,6 +32,16 @@
   ];
 
   $: if ($modals.settings && tab === "permissions") loadPermissions();
+  $: if ($modals.settings && tab === "ai") refreshProviderStatus();
+
+  $: openRouterActive = $providerStatus.provider === "openrouter";
+  $: openRouterActionLabel = !$providerStatus.keyConfigured
+    ? "Set up"
+    : !$providerStatus.unlocked
+      ? "Unlock"
+      : openRouterActive
+        ? "Active"
+        : "Use";
 
   function loadPermissions() {
     permissions = listTools();
@@ -24,6 +50,77 @@
   function updatePermission(name, value) {
     setPermission(name, value);
     loadPermissions();
+  }
+
+  async function changeProvider(name) {
+    providerError = "";
+    providerBusy = true;
+    try {
+      await selectProvider(name);
+      await refreshModel();
+    } catch (err) {
+      providerError = err.message || "Could not change provider";
+      if (err.data?.locked) openModal("providerUnlock");
+    } finally {
+      providerBusy = false;
+    }
+  }
+
+  function handleOpenRouterAction() {
+    if (!$providerStatus.keyConfigured) {
+      document.getElementById("provider-api-key")?.focus();
+    } else if (!$providerStatus.unlocked) {
+      openModal("providerUnlock");
+    } else {
+      changeProvider("openrouter");
+    }
+  }
+
+  async function saveOpenRouterKey() {
+    providerError = "";
+    if (!apiKey.trim() || !masterPassword || !masterConfirm) {
+      providerError = "Fill in all three fields.";
+      return;
+    }
+    if (masterPassword !== masterConfirm) {
+      providerError = "Master passwords do not match.";
+      return;
+    }
+    if (masterPassword.length < 4) {
+      providerError = "Master password must be at least 4 characters.";
+      return;
+    }
+
+    providerBusy = true;
+    try {
+      await setupOpenRouter({ apiKey: apiKey.trim(), masterPassword });
+      apiKey = "";
+      masterPassword = "";
+      masterConfirm = "";
+      await refreshModel();
+    } catch (err) {
+      providerError = err.message || "Could not save the API key";
+    } finally {
+      providerBusy = false;
+    }
+  }
+
+  async function removeOpenRouterKey() {
+    if (!confirm("Remove the saved OpenRouter API key and switch back to LM Studio?")) return;
+    providerBusy = true;
+    providerError = "";
+    try {
+      await clearOpenRouterKey();
+      await refreshModel();
+    } catch (err) {
+      providerError = err.message || "Could not remove the API key";
+    } finally {
+      providerBusy = false;
+    }
+  }
+
+  function handleModelChange() {
+    saveSelectedModel($selectedModel);
   }
 </script>
 
@@ -40,11 +137,156 @@
       <button class="modal-close" id="settings-close-btn" on:click={() => closeModal("settings")}>&times;</button>
     </div>
     <div class="settings-tabs">
+      <button class="settings-tab" data-tab="ai" class:active={tab === "ai"} on:click={() => (tab = "ai")}>AI Provider</button>
       <button class="settings-tab" data-tab="services" class:active={tab === "services"} on:click={() => (tab = "services")}>Services</button>
       <button class="settings-tab" data-tab="permissions" class:active={tab === "permissions"} on:click={() => (tab = "permissions")}>Permissions</button>
       <button class="settings-tab" data-tab="files" class:active={tab === "files"} on:click={() => (tab = "files")}>File Access</button>
     </div>
     <div class="modal-body">
+      <div class="tab-content" class:active={tab === "ai"} id="tab-ai">
+        <div class="settings-section">
+          <div class="settings-section-title">Model Provider</div>
+          <div class="provider-list">
+            <div class="service-card provider-card" class:active={$providerStatus.provider === "lmstudio"}>
+              <div class="service-card-left">
+                <span class="service-icon">&#x1F3E0;</span>
+                <div class="service-info">
+                  <span class="service-name">LM Studio</span>
+                  <span class="service-status">Local model server on port 1234</span>
+                </div>
+              </div>
+              <div class="service-card-right">
+                <button
+                  class="service-btn"
+                  class:connected={$providerStatus.provider === "lmstudio"}
+                  disabled={providerBusy}
+                  on:click={() => changeProvider("lmstudio")}
+                >{$providerStatus.provider === "lmstudio" ? "Active" : "Use"}</button>
+              </div>
+            </div>
+
+            <div class="service-card provider-card" class:active={openRouterActive}>
+              <div class="service-card-left">
+                <span class="service-icon">&#x2601;</span>
+                <div class="service-info">
+                  <span class="service-name">OpenRouter</span>
+                  <span class="service-status">
+                    {!$providerStatus.keyConfigured
+                      ? "No API key saved"
+                      : $providerStatus.unlocked
+                        ? `Key ${$providerStatus.keyHint}`
+                        : "Key saved, locked"}
+                  </span>
+                </div>
+              </div>
+              <div class="service-card-right">
+                <button
+                  class="service-btn"
+                  class:connected={openRouterActive}
+                  disabled={providerBusy}
+                  on:click={handleOpenRouterAction}
+                >{openRouterActionLabel}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {#if !$providerStatus.keyConfigured}
+          <div class="settings-section">
+            <div class="settings-section-title">Add an OpenRouter API key</div>
+            <p class="provider-note">
+              Create a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">openrouter.ai/keys</a>.
+              It is encrypted with your master password and stored on this machine.
+            </p>
+            <div class="connect-field">
+              <label class="connect-label" for="provider-api-key">API key</label>
+              <input
+                type="password"
+                id="provider-api-key"
+                class="modal-input"
+                bind:value={apiKey}
+                placeholder="sk-or-v1-..."
+                autocomplete="off"
+              />
+            </div>
+            <div class="connect-field">
+              <label class="connect-label" for="provider-master-pw">Master password (encrypts the key)</label>
+              <input
+                type="password"
+                id="provider-master-pw"
+                class="modal-input"
+                bind:value={masterPassword}
+                placeholder="Choose a master password"
+                autocomplete="off"
+              />
+            </div>
+            <div class="connect-field">
+              <label class="connect-label" for="provider-master-pw-confirm">Confirm master password</label>
+              <input
+                type="password"
+                id="provider-master-pw-confirm"
+                class="modal-input"
+                bind:value={masterConfirm}
+                placeholder="Confirm master password"
+                autocomplete="off"
+                on:keydown={(e) => e.key === "Enter" && saveOpenRouterKey()}
+              />
+            </div>
+            <div class="modal-actions">
+              <button class="modal-btn modal-btn-primary" id="provider-save-btn" disabled={providerBusy} on:click={saveOpenRouterKey}>
+                {providerBusy ? "Saving..." : "Save key & use OpenRouter"}
+              </button>
+            </div>
+          </div>
+        {:else}
+          <div class="settings-section">
+            <div class="settings-section-title">Saved OpenRouter key</div>
+            <p class="provider-note">
+              {$providerStatus.unlocked ? "Unlocked and ready to use." : "Locked. Unlock it with your master password after each restart."}
+            </p>
+            <div class="modal-actions">
+              {#if !$providerStatus.unlocked}
+                <button class="modal-btn modal-btn-secondary" on:click={() => openModal("providerUnlock")}>Unlock</button>
+              {/if}
+              <button class="modal-btn modal-btn-secondary" id="provider-remove-btn" disabled={providerBusy} on:click={removeOpenRouterKey}>Remove key</button>
+            </div>
+          </div>
+        {/if}
+
+        <div class="settings-section">
+          <div class="settings-section-title">Model</div>
+          {#if $providerStatus.provider === "openrouter"}
+            <label class="connect-label" for="provider-model">OpenRouter model ID</label>
+            <input
+              id="provider-model"
+              class="modal-input"
+              list="provider-model-list"
+              bind:value={$selectedModel}
+              placeholder="openai/gpt-4o-mini"
+              autocomplete="off"
+              on:change={handleModelChange}
+            />
+            <datalist id="provider-model-list">
+              {#each $availableModels as model (model)}
+                <option value={model}></option>
+              {/each}
+            </datalist>
+            <p class="provider-note">
+              Type to search the {$availableModels.length} models available to your key. Your choice is remembered on this device.
+            </p>
+          {:else}
+            <p class="provider-note">
+              LM Studio model: <strong>{$modelName || "none loaded"}</strong>. It is selected automatically from the loaded model.
+            </p>
+          {/if}
+        </div>
+
+        <div class="modal-error" class:visible={!!providerError}>{providerError}</div>
+        {#if $providerStatus.error}
+          <p class="provider-note">{$providerStatus.error}</p>
+        {/if}
+      </div>
+
       <div class="tab-content" class:active={tab === "services"} id="tab-services">
         <div class="settings-section">
           <div class="settings-section-title">Google Services</div>

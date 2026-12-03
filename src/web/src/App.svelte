@@ -3,9 +3,11 @@
   import { hasMessages, openModal } from "./lib/stores.js";
   import { initChat } from "./lib/chat.js";
   import { refreshGmailStatus } from "./lib/gmail.js";
+  import { refreshProviderStatus } from "./lib/provider.js";
   import ChatView from "./components/ChatView.svelte";
   import ConnectModal from "./components/ConnectModal.svelte";
   import PermissionModal from "./components/PermissionModal.svelte";
+  import ProviderUnlockModal from "./components/ProviderUnlockModal.svelte";
   import SettingsModal from "./components/SettingsModal.svelte";
   import Sidebar from "./components/Sidebar.svelte";
   import UnlockModal from "./components/UnlockModal.svelte";
@@ -16,6 +18,7 @@
 
   function showSettings() {
     refreshGmailStatus();
+    refreshProviderStatus();
     openModal("settings");
   }
 </script>
@@ -36,4 +39,5 @@
 <PermissionModal />
 <SettingsModal />
 <UnlockModal />
+<ProviderUnlockModal />
 <ConnectModal />

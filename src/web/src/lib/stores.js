@@ -19,7 +19,12 @@ export const liveMessage = writable(null);
 // by liveMessage instead of the history list until streaming finishes.
 export const streamStartIndex = writable(null);
 
-export const modals = writable({ settings: false, unlock: false, connect: false });
+export const modals = writable({
+  settings: false,
+  unlock: false,
+  connect: false,
+  providerUnlock: false,
+});
 
 export function openModal(name) {
   modals.update((m) => ({ ...m, [name]: true }));

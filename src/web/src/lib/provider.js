@@ -1,0 +1,114 @@
+import { get, writable } from "svelte/store";
+import { closeModal, modelName, openModal } from "./stores.js";
+
+const MODEL_KEY = "ai-central-model";
+
+export const providerStatus = writable({
+  loading: true,
+  provider: "lmstudio",
+  keyConfigured: false,
+  unlocked: false,
+  keyHint: "",
+  error: "",
+});
+
+export const availableModels = writable([]);
+export const selectedModel = writable(localStorage.getItem(MODEL_KEY) || "");
+
+modelName.set(get(selectedModel));
+
+export function saveSelectedModel(id) {
+  selectedModel.set(id);
+  modelName.set(id);
+  try {
+    if (id) localStorage.setItem(MODEL_KEY, id);
+    else localStorage.removeItem(MODEL_KEY);
+  } catch {
+    // Storage can be disabled; the choice still applies for this page load.
+  }
+}
+
+async function postJson(path, body) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) {
+    const error = new Error(data.error || `Request failed: ${res.status}`);
+    error.data = data;
+    throw error;
+  }
+  return data;
+}
+
+export async function refreshProviderStatus() {
+  providerStatus.update((s) => ({ ...s, loading: true }));
+  try {
+    const res = await fetch("/api/provider/status");
+    if (!res.ok) throw new Error("Could not read the provider settings");
+    const data = await res.json();
+    providerStatus.set({ loading: false, ...data, error: "" });
+    return data;
+  } catch (err) {
+    providerStatus.set({
+      loading: false,
+      provider: "lmstudio",
+      keyConfigured: false,
+      unlocked: false,
+      keyHint: "",
+      error: err.message || "Could not reach the AI Central server",
+    });
+    return get(providerStatus);
+  }
+}
+
+export async function loadAvailableModels() {
+  const res = await fetch("/v1/models");
+  let data;
+  try {
+    data = await res.json();
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      throw new Error("Bad news, the JSON from the API is not valid. Check the console (F12) for details.");
+    }
+    throw err;
+  }
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  const models = (data.data || [])
+    .map((m) => (typeof m === "string" ? m : m.id))
+    .filter(Boolean);
+  availableModels.set(models);
+  return models;
+}
+
+export async function setupOpenRouter({ apiKey, masterPassword }) {
+  const result = await postJson("/api/provider/setup", {
+    apiKey,
+    masterPassword,
+  });
+  await refreshProviderStatus();
+  return result;
+}
+
+export async function selectProvider(name) {
+  const result = await postJson("/api/provider/select", { provider: name });
+  await refreshProviderStatus();
+  return result;
+}
+
+export async function unlockOpenRouter(masterPassword) {
+  const result = await postJson("/api/provider/unlock", { masterPassword });
+  await refreshProviderStatus();
+  closeModal("providerUnlock");
+  return result;
+}
+
+export async function clearOpenRouterKey() {
+  const result = await postJson("/api/provider/clear", {});
+  saveSelectedModel("");
+  availableModels.set([]);
+  await refreshProviderStatus();
+  return result;
+}

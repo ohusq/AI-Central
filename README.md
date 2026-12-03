@@ -1,12 +1,14 @@
 # AI Central
 
-A local AI chatbot that runs entirely on your own machine. It talks to a model
-served by [LM Studio](https://lmstudio.ai/), and it can actually *do* things:
+A local AI chatbot that can talk to a model served by
+[LM Studio](https://lmstudio.ai/) on your own machine, or to a hosted model
+through [OpenRouter](https://openrouter.ai/). It can actually *do* things:
 read and write files, search your Gmail, look up documentation, check the
 weather, and more.
 
-No cloud account, no API keys, no data leaving your computer (except the
-websites the tools fetch from).
+With LM Studio, no cloud account or API key is needed and nothing leaves your
+computer. With OpenRouter, an encrypted API key is stored on this machine and
+chat requests go to OpenRouter. Pick the provider in **Settings → AI Provider**.
 
 ---
 
@@ -17,8 +19,8 @@ websites the tools fetch from).
 | **Python 3.14+** | The backend is written for 3.14 |
 | **[uv](https://docs.astral.sh/uv/)** | Installs dependencies and runs the server |
 | **Node.js 22.12+ and npm** | Builds the Svelte frontend (Node 20.19+ also works) |
-| **[LM Studio](https://lmstudio.ai/)** | Serves the AI model locally |
-| A model downloaded in LM Studio | Something with tool-calling support works best |
+| **[LM Studio](https://lmstudio.ai/)** and a downloaded model | Serves the model locally (default provider) |
+| **or** an [OpenRouter API key](https://openrouter.ai/keys) | Uses a hosted model instead; tool-calling models work best |
 
 Check your versions:
 
@@ -31,21 +33,39 @@ npm --version
 
 ---
 
-## Step 1 — Start LM Studio's local server
+## Step 1 — Choose a model provider
+
+### LM Studio (default)
 
 1. Open LM Studio.
 2. Download and load a model (the "Chat" tab).
 3. Go to the **Developer** / **Local Server** tab and press **Start Server**.
 4. Confirm the server address is `http://localhost:1234`.
+5. **Disable "Just-in-Time Model Loading"** - otherwise AI Central cannot tell
+   which model is loaded and may pick the wrong one.
 
-One setting matters a lot:
+> CORS does **not** need to be enabled. The browser talks to the Flask server,
+> and Flask talks to LM Studio, so everything is same-origin from the browser's
+> point of view.
 
-- **Disable "Just-in-Time Model Loading"** - otherwise AI Central cannot tell
-  which model is loaded and may pick the wrong one.
+### OpenRouter instead
 
-> CORS does **not** need to be enabled any more. The browser talks to the Flask
-> server, and Flask talks to LM Studio, so everything is same-origin from the
-> browser's point of view.
+1. Create an API key at <https://openrouter.ai/keys>.
+2. Start AI Central, open **Settings** (gear icon) → **AI Provider**.
+3. Under **Add an OpenRouter API key**, enter the key and choose a **master
+   password**, then click **Save key & use OpenRouter**.
+4. In the **Model** section, type or search for a model ID (for example
+   `openai/gpt-4o-mini`). Your choice is remembered on this device.
+
+The key is encrypted with your master password and stored in
+`src/tool_data/openrouter_key.enc` (git-ignored). It is decrypted in memory only
+after you enter the master password, so after every server restart you will be
+asked to **Unlock** it. Use **Remove key** in Settings to delete it and switch
+back to LM Studio. If you forget the master password, remove the key and add it
+again.
+
+You can switch back and forth between LM Studio and OpenRouter at any time in
+**Settings → AI Provider**.
 
 ---
 
@@ -83,9 +103,9 @@ Stop the server with `Ctrl+C`.
 
 For frontend development, run `npm run dev` from `src/web` in a second
 terminal and open **http://localhost:5173** instead. The dev server proxies
-`/v1` straight to LM Studio on port 1234 (so chat works even without Flask),
-and `/api`, `/tools`, and `/environment` to Flask on port 8080. Keep
-`server.py` running to use tools, Gmail settings, and file operations.
+`/v1`, `/api`, `/tools`, and `/environment` to Flask on port 8080, so provider
+selection, OpenRouter authentication, and tools all work the same way in dev.
+Keep `server.py` running.
 
 ---
 
@@ -137,6 +157,7 @@ you will be asked for the master password to unlock Gmail.
 flowchart LR
     B[Browser UI<br/>Svelte] -->|chat + tools| F[Flask server<br/>localhost:8080]
     F -->|chat proxy| L[LM Studio<br/>localhost:1234]
+    F -->|chat proxy + Bearer key| O[OpenRouter<br/>openrouter.ai/api/v1]
     F --> T[Tools<br/>src/server/tools]
     T --> W[Web APIs<br/>weather, docs, news]
     T --> D[(Shopify Liquid DB)]
@@ -149,6 +170,7 @@ flowchart LR
   - `src/components/` holds the sidebar, chat view, message bubbles, and
     dialogs.
   - `src/lib/chat.js` owns conversations, streaming, retries, and tool loops.
+  - `src/lib/provider.js` holds provider status, model choice, and API-key actions.
   - `src/lib/tools.js` is the tool registry and permission system.
   - `src/lib/llm.js` builds prompts and parses Gemma-style tool calls.
   - `src/tools/tool-*.js` each register one tool with `registerTool({...})`.
@@ -157,7 +179,8 @@ flowchart LR
 - **`src/site/`** — generated build output, served by Flask. Don't edit it by
   hand; run `npm run build`.
 - **`src/server/`** — the Flask backend.
-  - `routes.py` serves the built site, proxies LM Studio, and runs tools.
+  - `routes.py` serves the built site, proxies the active model provider, and runs tools.
+  - `provider.py` selects the provider, stores the encrypted OpenRouter key, and builds authenticated API requests.
   - `tools/` contains one class per tool, all registered in `tools/__init__.py`.
   - `helpers.py` has shared HTTP, HTML-cleaning, and path helpers.
   - `db/shopify_liquid.db` is a searchable SQLite copy of the Liquid docs (June 2026).
@@ -220,6 +243,9 @@ Finally, mention the tool in the system prompt in `src/web/src/lib/llm.js`
 | Symptom | Fix |
 | --- | --- |
 | "Cannot connect to LM Studio" | Start the local server in LM Studio, and make sure `server.py` is running |
+| "No model available from OpenRouter" | Check your key's credit limit and model access, and pick another model in Settings |
+| "OpenRouter is locked" | Open Settings (or the unlock prompt) and enter your master password |
+| "OpenRouter rejected that API key" | Copy the key again from <https://openrouter.ai/keys> |
 | "No model loaded" | Load a model in LM Studio |
 | "Please disable Just-in-Time Model Loading" | Turn that option off in LM Studio |
 | Port 8080 already in use | Stop the other process, or change `port` in `src/server/__init__.py` |

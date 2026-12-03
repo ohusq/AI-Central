@@ -45,9 +45,9 @@ export default defineConfig({
     // The dev server proxy means the same /v1, /api, /tools and /environment
     // URLs work in both dev and production.
     proxy: {
-      // In dev, talk to LM Studio directly on its usual port. In production
-      // the same /v1 path is served by Flask, which relays to port 1234.
-      "/v1": "http://localhost:1234",
+      // Flask always handles /v1 so the active provider (LM Studio or
+      // OpenRouter) and its API key are applied in dev as well as production.
+      "/v1": "http://localhost:8080",
       "/api": "http://localhost:8080",
       "/tools": "http://localhost:8080",
       "/environment": "http://localhost:8080",

@@ -8,8 +8,9 @@ __pycache__/
 NOTES.TXT
 .vscode
 
-# Encrypted credentials (never commit secrets)
+# Encrypted credentials and provider settings (never commit secrets)
 src/tool_data/*.enc
+src/tool_data/provider_settings.json
 
 # This one is for mainly LLMs to easily add a tool. More reference, not really a main project addition
 HOW_TO_ADD_A_TOOL.txt

@@ -82,28 +82,24 @@ def fetch_json(url, timeout=15):
     return json.loads(fetch(url, timeout))
 
 
-def lm_studio_request(method, path, body=None, stream=False):
+def provider_request(method, path, body=None):
+    """Call the active model provider (LM Studio or OpenRouter)."""
     import urllib.error
     import urllib.request
 
-    from .config import LM_STUDIO_URL
+    from .provider import build_request, describe_error
 
-    url = LM_STUDIO_URL + path
-    data = json.dumps(body).encode("utf-8") if body else None
-    req = urllib.request.Request(url, data=data, method=method)
-    req.add_header("Content-Type", "application/json")
-    if stream:
-        return urllib.request.urlopen(req)
+    req = build_request(path, body, method)
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         return {
-            "error": f"LM Studio error: {e.code}",
+            "error": describe_error("http", e),
             "details": e.read().decode("utf-8", errors="replace"),
         }
     except urllib.error.URLError as e:
-        return {"error": f"Cannot reach LM Studio at {LM_STUDIO_URL}: {e.reason}"}
+        return {"error": describe_error("url", e)}
 
 
 def resolve_path(path_str):
