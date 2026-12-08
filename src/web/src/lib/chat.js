@@ -31,6 +31,7 @@ import {
   selectedModel,
 } from "./provider.js";
 import { refreshVaultStatus, vaultStatus } from "./vault.js";
+import { filterReasoning, hasReasoningTags } from "./reasoning.js";
 
 const TOOL_TAG_RE = /<\|?tool_call\|?>[\s\S]*?<\|?tool_call\|?>/g;
 
@@ -237,6 +238,7 @@ export async function sendMessage(text) {
     reasoningVisible: true,
     reasoningFading: false,
     toolCalls: [],
+    reasoningSegments: [],
   };
   let finished = false;
   const sync = () => {
@@ -423,6 +425,12 @@ export async function sendMessage(text) {
         msgs = buildApiMessages(conv);
         msgs.push({ role: "user", content: retryNudge(failures) });
       } else {
+        // Filter reasoning from final non-streaming response
+        if (result && result.content) {
+          const model = get(modelName);
+          const { filteredText } = filterReasoning(result.content, model);
+          result.content = filteredText;
+        }
         return result || { content: null };
       }
 
@@ -442,6 +450,13 @@ export async function sendMessage(text) {
       toolSchemas.length > 0 && result && !result.tool_calls && result.content
         ? result.content
         : null;
+
+    // Filter reasoning from pre-stream content if present
+    if (precallContent) {
+      const model = get(modelName);
+      const { filteredText } = filterReasoning(precallContent, model);
+      precallContent = filteredText;
+    }
 
     const MAX_STREAM_ROUNDS = 8;
     let streamNudges = 0;
@@ -571,7 +586,11 @@ export async function sendMessage(text) {
 
             if (hasStarted && content) {
               rawMarkdown += content;
-              live.content = rawMarkdown.replace(TOOL_TAG_RE, "");
+              // Filter reasoning tags for display during streaming
+              const model = get(modelName);
+              const { filteredText, reasoningSegments } = filterReasoning(rawMarkdown, model);
+              live.content = filteredText.replace(TOOL_TAG_RE, "");
+              live.reasoningSegments = reasoningSegments;
               sync();
             }
           } catch {
@@ -636,11 +655,16 @@ export async function sendMessage(text) {
 
   let committed = false;
   if (hasStarted && rawMarkdown) {
-    const cleanContent = rawMarkdown.replace(TOOL_TAG_RE, "").trim();
-    if (cleanContent) {
+    const model = get(modelName);
+    const { filteredText: cleanContent } = filterReasoning(
+      rawMarkdown.replace(TOOL_TAG_RE, ""),
+      model
+    );
+    if (cleanContent.trim()) {
+      const { reasoningSegments } = filterReasoning(rawMarkdown, model);
       conv.messages.push({
         role: "assistant",
-        content: cleanContent,
+        content: cleanContent.trim(),
         meta: {
           totalTokens,
           tokenUsageSource,
@@ -650,6 +674,7 @@ export async function sendMessage(text) {
           streamingMs: firstTokenTime
             ? Math.round(performance.now() - firstTokenTime)
             : 0,
+          reasoningSegments,
         },
       });
       committed = true;
@@ -657,9 +682,17 @@ export async function sendMessage(text) {
   }
 
   if (!committed && precallContent) {
-    const clean = precallContent.replace(TOOL_TAG_RE, "").trim();
-    if (clean) {
-      conv.messages.push({ role: "assistant", content: clean });
+    const model = get(modelName);
+    const { filteredText: clean, reasoningSegments } = filterReasoning(
+      precallContent.replace(TOOL_TAG_RE, ""),
+      model
+    );
+    if (clean.trim()) {
+      conv.messages.push({ 
+        role: "assistant", 
+        content: clean.trim(),
+        meta: { reasoningSegments }
+      });
       committed = true;
     }
   }

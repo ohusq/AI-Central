@@ -12,6 +12,20 @@
     <span class="reasoning-text" class:fading={live.reasoningFading}>*reasoning*</span>
   {/if}
 
+  {#if live.reasoningSegments && live.reasoningSegments.length > 0}
+    <div class="reasoning-segments">
+      {#each live.reasoningSegments as segment (segment.startIndex)}
+        <details class="reasoning-block" open>
+          <summary class="reasoning-summary">
+            <span class="reasoning-tag">{segment.tag}</span>
+            <span class="reasoning-type">{segment.type}</span>
+          </summary>
+          <pre class="reasoning-content">{segment.content}</pre>
+        </details>
+      {/each}
+    </div>
+  {/if}
+
   {#each live.toolCalls as toolCall, i (i)}
     <ToolCallChip
       name={toolCall.name}
