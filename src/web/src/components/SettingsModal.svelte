@@ -338,7 +338,7 @@
               class="modal-input"
               list="provider-model-list"
               bind:value={$selectedModel}
-              placeholder="openai/gpt-4o-mini"
+              placeholder="openrouter/free"
               autocomplete="off"
               on:change={handleModelChange}
             />
