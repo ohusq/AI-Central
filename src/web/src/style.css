@@ -1217,9 +1217,17 @@ body.sent .result-container::-webkit-scrollbar-corner {
 
 .settings-tabs {
   display: flex;
+  flex-wrap: nowrap;
   gap: 0;
   padding: 0 22px;
   border-bottom: 1px solid #3a3a3a;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.settings-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .settings-tab {
@@ -1229,21 +1237,26 @@ body.sent .result-container::-webkit-scrollbar-corner {
   color: #777;
   background: none;
   border: none;
-  border-bottom: 2px solid transparent;
   cursor: pointer;
   font-family: inherit;
-  transition: color 0.15s, border-color 0.15s;
-  margin-bottom: -1px;
+  
+  /* Use an inset box-shadow instead of a border */
+  box-shadow: inset 0 -2px 0 transparent; 
+  transition: color 0.15s, box-shadow 0.15s;
+  
+  /* Remove margin-bottom entirely */
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .settings-tab:hover {
   color: #bbb;
-  border-bottom-color: #555;
+  box-shadow: inset 0 -2px 0 #555;
 }
 
 .settings-tab.active {
   color: #e0e0e0;
-  border-bottom-color: #ccc;
+  box-shadow: inset 0 -2px 0 #ccc;
 }
 
 .tab-content {
