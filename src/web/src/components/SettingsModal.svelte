@@ -14,14 +14,28 @@
     selectedModel,
     setupOpenRouter,
   } from "../lib/provider.js";
+  import {
+    changeVaultPassword,
+    lockVault,
+    refreshVaultStatus,
+    setupVault,
+    vaultStatus,
+  } from "../lib/vault.js";
 
   let tab = "services";
   let permissions = [];
   let apiKey = "";
-  let masterPassword = "";
-  let masterConfirm = "";
   let providerError = "";
   let providerBusy = false;
+
+  let vaultPassword = "";
+  let vaultConfirm = "";
+  let currentPassword = "";
+  let newPassword = "";
+  let newConfirm = "";
+  let vaultError = "";
+  let vaultBusy = false;
+  let vaultNote = "";
 
   const ioOptions = [
     { key: "read", label: "Read files", desc: "Let the assistant open files inside the workspace" },
@@ -33,11 +47,14 @@
 
   $: if ($modals.settings && tab === "permissions") loadPermissions();
   $: if ($modals.settings && tab === "ai") refreshProviderStatus();
+  $: if ($modals.settings) refreshVaultStatus();
 
   $: openRouterActive = $providerStatus.provider === "openrouter";
-  $: openRouterActionLabel = !$providerStatus.keyConfigured
+  $: openRouterConfigured = $vaultStatus.services.openrouter.configured;
+  $: openRouterUnlocked = $vaultStatus.services.openrouter.unlocked;
+  $: openRouterActionLabel = !openRouterConfigured
     ? "Set up"
-    : !$providerStatus.unlocked
+    : !openRouterUnlocked
       ? "Unlock"
       : openRouterActive
         ? "Active"
@@ -60,17 +77,18 @@
       await refreshModel();
     } catch (err) {
       providerError = err.message || "Could not change provider";
-      if (err.data?.locked) openModal("providerUnlock");
+      if (err.data?.locked) openModal("vaultUnlock");
     } finally {
       providerBusy = false;
     }
   }
 
   function handleOpenRouterAction() {
-    if (!$providerStatus.keyConfigured) {
-      document.getElementById("provider-api-key")?.focus();
-    } else if (!$providerStatus.unlocked) {
-      openModal("providerUnlock");
+    if (!openRouterConfigured) {
+      if ($vaultStatus.unlocked) document.getElementById("provider-api-key")?.focus();
+      else openModal("vaultUnlock");
+    } else if (!openRouterUnlocked) {
+      openModal("vaultUnlock");
     } else {
       changeProvider("openrouter");
     }
@@ -78,25 +96,20 @@
 
   async function saveOpenRouterKey() {
     providerError = "";
-    if (!apiKey.trim() || !masterPassword || !masterConfirm) {
-      providerError = "Fill in all three fields.";
+    if (!apiKey.trim()) {
+      providerError = "Enter an API key.";
       return;
     }
-    if (masterPassword !== masterConfirm) {
-      providerError = "Master passwords do not match.";
-      return;
-    }
-    if (masterPassword.length < 4) {
-      providerError = "Master password must be at least 4 characters.";
+    if (!$vaultStatus.unlocked) {
+      providerError = "Unlock your vault first.";
       return;
     }
 
     providerBusy = true;
     try {
-      await setupOpenRouter({ apiKey: apiKey.trim(), masterPassword });
+      await setupOpenRouter(apiKey.trim());
       apiKey = "";
-      masterPassword = "";
-      masterConfirm = "";
+      await refreshVaultStatus();
       await refreshModel();
     } catch (err) {
       providerError = err.message || "Could not save the API key";
@@ -111,11 +124,88 @@
     providerError = "";
     try {
       await clearOpenRouterKey();
+      await refreshVaultStatus();
       await refreshModel();
     } catch (err) {
       providerError = err.message || "Could not remove the API key";
     } finally {
       providerBusy = false;
+    }
+  }
+
+  async function doSetupVault() {
+    vaultError = "";
+    vaultNote = "";
+    if (!vaultPassword || !vaultConfirm) {
+      vaultError = "Enter and confirm a master password.";
+      return;
+    }
+    if (vaultPassword !== vaultConfirm) {
+      vaultError = "Master passwords do not match.";
+      return;
+    }
+    if (vaultPassword.length < 4) {
+      vaultError = "Master password must be at least 4 characters.";
+      return;
+    }
+
+    vaultBusy = true;
+    try {
+      const result = await setupVault(vaultPassword);
+      const parts = [];
+      if (result.imported?.length) parts.push(`Imported: ${result.imported.join(", ")}.`);
+      if (result.needsReentry?.length) parts.push(`Re-enter: ${result.needsReentry.join(", ")}.`);
+      vaultNote = parts.join(" ");
+      vaultPassword = "";
+      vaultConfirm = "";
+      await refreshModel();
+    } catch (err) {
+      vaultError = err.message || "Could not create the vault";
+    } finally {
+      vaultBusy = false;
+    }
+  }
+
+  async function doLockVault() {
+    vaultError = "";
+    vaultBusy = true;
+    try {
+      await lockVault();
+      apiKey = "";
+    } catch (err) {
+      vaultError = err.message || "Could not lock the vault";
+    } finally {
+      vaultBusy = false;
+    }
+  }
+
+  async function doChangePassword() {
+    vaultError = "";
+    vaultNote = "";
+    if (!currentPassword || !newPassword || !newConfirm) {
+      vaultError = "Fill in all three fields.";
+      return;
+    }
+    if (newPassword !== newConfirm) {
+      vaultError = "New passwords do not match.";
+      return;
+    }
+    if (newPassword.length < 4) {
+      vaultError = "Master password must be at least 4 characters.";
+      return;
+    }
+
+    vaultBusy = true;
+    try {
+      await changeVaultPassword(currentPassword, newPassword);
+      currentPassword = "";
+      newPassword = "";
+      newConfirm = "";
+      vaultNote = "Master password updated. Use the new one after the next restart.";
+    } catch (err) {
+      vaultError = err.message || "Could not change the master password";
+    } finally {
+      vaultBusy = false;
     }
   }
 
@@ -139,6 +229,7 @@
     <div class="settings-tabs">
       <button class="settings-tab" data-tab="ai" class:active={tab === "ai"} on:click={() => (tab = "ai")}>AI Provider</button>
       <button class="settings-tab" data-tab="services" class:active={tab === "services"} on:click={() => (tab = "services")}>Services</button>
+      <button class="settings-tab" data-tab="security" class:active={tab === "security"} on:click={() => (tab = "security")}>Security</button>
       <button class="settings-tab" data-tab="permissions" class:active={tab === "permissions"} on:click={() => (tab = "permissions")}>Permissions</button>
       <button class="settings-tab" data-tab="files" class:active={tab === "files"} on:click={() => (tab = "files")}>File Access</button>
     </div>
@@ -171,10 +262,10 @@
                 <div class="service-info">
                   <span class="service-name">OpenRouter</span>
                   <span class="service-status">
-                    {!$providerStatus.keyConfigured
+                    {!openRouterConfigured
                       ? "No API key saved"
-                      : $providerStatus.unlocked
-                        ? `Key ${$providerStatus.keyHint}`
+                      : openRouterUnlocked
+                        ? `Key ${$vaultStatus.keyHint}`
                         : "Key saved, locked"}
                   </span>
                 </div>
@@ -191,62 +282,47 @@
           </div>
         </div>
 
-        {#if !$providerStatus.keyConfigured}
+        {#if !openRouterConfigured}
           <div class="settings-section">
             <div class="settings-section-title">Add an OpenRouter API key</div>
             <p class="provider-note">
               Create a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">openrouter.ai/keys</a>.
-              It is encrypted with your master password and stored on this machine.
+              It is stored in your encrypted vault on this machine.
             </p>
-            <div class="connect-field">
-              <label class="connect-label" for="provider-api-key">API key</label>
-              <input
-                type="password"
-                id="provider-api-key"
-                class="modal-input"
-                bind:value={apiKey}
-                placeholder="sk-or-v1-..."
-                autocomplete="off"
-              />
-            </div>
-            <div class="connect-field">
-              <label class="connect-label" for="provider-master-pw">Master password (encrypts the key)</label>
-              <input
-                type="password"
-                id="provider-master-pw"
-                class="modal-input"
-                bind:value={masterPassword}
-                placeholder="Choose a master password"
-                autocomplete="off"
-              />
-            </div>
-            <div class="connect-field">
-              <label class="connect-label" for="provider-master-pw-confirm">Confirm master password</label>
-              <input
-                type="password"
-                id="provider-master-pw-confirm"
-                class="modal-input"
-                bind:value={masterConfirm}
-                placeholder="Confirm master password"
-                autocomplete="off"
-                on:keydown={(e) => e.key === "Enter" && saveOpenRouterKey()}
-              />
-            </div>
-            <div class="modal-actions">
-              <button class="modal-btn modal-btn-primary" id="provider-save-btn" disabled={providerBusy} on:click={saveOpenRouterKey}>
-                {providerBusy ? "Saving..." : "Save key & use OpenRouter"}
-              </button>
-            </div>
+            {#if $vaultStatus.unlocked}
+              <div class="connect-field">
+                <label class="connect-label" for="provider-api-key">API key</label>
+                <input
+                  type="password"
+                  id="provider-api-key"
+                  class="modal-input"
+                  bind:value={apiKey}
+                  placeholder="sk-or-v1-..."
+                  autocomplete="off"
+                  on:keydown={(e) => e.key === "Enter" && saveOpenRouterKey()}
+                />
+              </div>
+              <div class="modal-actions">
+                <button class="modal-btn modal-btn-primary" id="provider-save-btn" disabled={providerBusy} on:click={saveOpenRouterKey}>
+                  {providerBusy ? "Saving..." : "Save key & use OpenRouter"}
+                </button>
+              </div>
+            {:else}
+              <p class="provider-note">Unlock your vault in the Security tab to add a key.</p>
+              <div class="modal-actions">
+                <button class="modal-btn modal-btn-secondary" on:click={() => openModal("vaultUnlock")}>Unlock vault</button>
+              </div>
+            {/if}
           </div>
         {:else}
           <div class="settings-section">
             <div class="settings-section-title">Saved OpenRouter key</div>
             <p class="provider-note">
-              {$providerStatus.unlocked ? "Unlocked and ready to use." : "Locked. Unlock it with your master password after each restart."}
+              {openRouterUnlocked ? "Unlocked and ready to use." : "Locked. Unlock your vault after each restart."}
             </p>
             <div class="modal-actions">
-              {#if !$providerStatus.unlocked}
-                <button class="modal-btn modal-btn-secondary" on:click={() => openModal("providerUnlock")}>Unlock</button>
+              {#if !openRouterUnlocked}
+                <button class="modal-btn modal-btn-secondary" on:click={() => openModal("vaultUnlock")}>Unlock</button>
               {/if}
               <button class="modal-btn modal-btn-secondary" id="provider-remove-btn" disabled={providerBusy} on:click={removeOpenRouterKey}>Remove key</button>
             </div>
@@ -314,6 +390,72 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div class="tab-content" class:active={tab === "security"} id="tab-security">
+        <div class="settings-section">
+          <div class="settings-section-title">Master password &amp; vault</div>
+          {#if !$vaultStatus.configured}
+            <p class="provider-note">
+              One master password protects every saved secret — your OpenRouter key and
+              Gmail credentials — in a single encrypted vault on this machine. You will
+              be asked for it once after each restart.
+            </p>
+            {#if $vaultStatus.pendingLegacy.length}
+              <p class="provider-note">
+                Old encrypted credentials were found: {$vaultStatus.pendingLegacy.join(", ")}.
+                They will be imported automatically if you use the same master password.
+              </p>
+            {/if}
+            <div class="connect-field">
+              <label class="connect-label" for="vault-master-pw">Choose a master password</label>
+              <input type="password" id="vault-master-pw" class="modal-input" bind:value={vaultPassword} placeholder="At least 4 characters" autocomplete="off" />
+            </div>
+            <div class="connect-field">
+              <label class="connect-label" for="vault-master-pw-confirm">Confirm master password</label>
+              <input type="password" id="vault-master-pw-confirm" class="modal-input" bind:value={vaultConfirm} placeholder="Confirm master password" autocomplete="off" on:keydown={(e) => e.key === "Enter" && doSetupVault()} />
+            </div>
+            <div class="modal-actions">
+              <button class="modal-btn modal-btn-primary" id="vault-setup-btn" disabled={vaultBusy} on:click={doSetupVault}>
+                {vaultBusy ? "Creating..." : "Create vault"}
+              </button>
+            </div>
+          {:else if !$vaultStatus.unlocked}
+            <p class="provider-note">Your vault is locked. Unlock it to use saved credentials.</p>
+            <div class="modal-actions">
+              <button class="modal-btn modal-btn-primary" on:click={() => openModal("vaultUnlock")}>Unlock vault</button>
+            </div>
+          {:else}
+            <p class="provider-note">Vault unlocked. All saved credentials are available to the assistant.</p>
+            <div class="modal-actions">
+              <button class="modal-btn modal-btn-secondary" id="vault-lock-btn" disabled={vaultBusy} on:click={doLockVault}>Lock now</button>
+            </div>
+
+            <div class="settings-section-title">Change master password</div>
+            <div class="connect-field">
+              <label class="connect-label" for="vault-current-pw">Current password</label>
+              <input type="password" id="vault-current-pw" class="modal-input" bind:value={currentPassword} autocomplete="off" />
+            </div>
+            <div class="connect-field">
+              <label class="connect-label" for="vault-new-pw">New password</label>
+              <input type="password" id="vault-new-pw" class="modal-input" bind:value={newPassword} autocomplete="off" />
+            </div>
+            <div class="connect-field">
+              <label class="connect-label" for="vault-new-pw-confirm">Confirm new password</label>
+              <input type="password" id="vault-new-pw-confirm" class="modal-input" bind:value={newConfirm} autocomplete="off" on:keydown={(e) => e.key === "Enter" && doChangePassword()} />
+            </div>
+            <div class="modal-actions">
+              <button class="modal-btn modal-btn-secondary" id="vault-change-btn" disabled={vaultBusy} on:click={doChangePassword}>Change password</button>
+            </div>
+          {/if}
+          <div class="modal-error" class:visible={!!vaultError}>{vaultError}</div>
+          {#if vaultNote}
+            <p class="provider-note">{vaultNote}</p>
+          {/if}
+          {#if $vaultStatus.error}
+            <p class="provider-note">{$vaultStatus.error}</p>
+          {/if}
         </div>
       </div>
 

@@ -1,14 +1,13 @@
 import { get, writable } from "svelte/store";
-import { closeModal, modelName, openModal } from "./stores.js";
+import { modelName } from "./stores.js";
 
 const MODEL_KEY = "ai-central-model";
 
+// Credential status lives in vault.js. This store only tracks the active
+// provider and model discovery errors.
 export const providerStatus = writable({
   loading: true,
   provider: "lmstudio",
-  keyConfigured: false,
-  unlocked: false,
-  keyHint: "",
   error: "",
 });
 
@@ -49,15 +48,12 @@ export async function refreshProviderStatus() {
     const res = await fetch("/api/provider/status");
     if (!res.ok) throw new Error("Could not read the provider settings");
     const data = await res.json();
-    providerStatus.set({ loading: false, ...data, error: "" });
+    providerStatus.set({ loading: false, provider: data.provider, error: "" });
     return data;
   } catch (err) {
     providerStatus.set({
       loading: false,
       provider: "lmstudio",
-      keyConfigured: false,
-      unlocked: false,
-      keyHint: "",
       error: err.message || "Could not reach the AI Central server",
     });
     return get(providerStatus);
@@ -83,11 +79,8 @@ export async function loadAvailableModels() {
   return models;
 }
 
-export async function setupOpenRouter({ apiKey, masterPassword }) {
-  const result = await postJson("/api/provider/setup", {
-    apiKey,
-    masterPassword,
-  });
+export async function setupOpenRouter(apiKey) {
+  const result = await postJson("/api/provider/setup", { apiKey });
   await refreshProviderStatus();
   return result;
 }
@@ -95,13 +88,6 @@ export async function setupOpenRouter({ apiKey, masterPassword }) {
 export async function selectProvider(name) {
   const result = await postJson("/api/provider/select", { provider: name });
   await refreshProviderStatus();
-  return result;
-}
-
-export async function unlockOpenRouter(masterPassword) {
-  const result = await postJson("/api/provider/unlock", { masterPassword });
-  await refreshProviderStatus();
-  closeModal("providerUnlock");
   return result;
 }
 

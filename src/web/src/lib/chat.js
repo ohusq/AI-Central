@@ -30,6 +30,7 @@ import {
   saveSelectedModel,
   selectedModel,
 } from "./provider.js";
+import { refreshVaultStatus, vaultStatus } from "./vault.js";
 
 const TOOL_TAG_RE = /<\|?tool_call\|?>[\s\S]*?<\|?tool_call\|?>/g;
 
@@ -137,9 +138,14 @@ export async function refreshModel() {
   const status = get(providerStatus);
   const label = status.provider === "openrouter" ? "OpenRouter" : "LM Studio";
 
-  if (status.provider === "openrouter" && status.keyConfigured && !status.unlocked) {
+  const vault = get(vaultStatus);
+  if (
+    status.provider === "openrouter" &&
+    vault.services.openrouter.configured &&
+    !vault.unlocked
+  ) {
     modelAvailable.set(false);
-    openModal("providerUnlock");
+    openModal("vaultUnlock");
     return;
   }
 
@@ -192,6 +198,7 @@ export async function initChat() {
   currentConversationId.set(all.length > 0 ? all[0].id : createConversation().id);
 
   await refreshProviderStatus();
+  await refreshVaultStatus();
   await refreshModel();
 
   try {
@@ -201,12 +208,9 @@ export async function initChat() {
     // The fallback system prompt is used when this fails.
   }
 
-  try {
-    const gmailRes = await fetch("/api/gmail/status");
-    const gmailData = await gmailRes.json();
-    if (gmailData.connected && gmailData.locked) openModal("unlock");
-  } catch {
-    // Gmail simply stays disconnected.
+  const vault = get(vaultStatus);
+  if (vault.configured && !vault.unlocked) {
+    openModal("vaultUnlock");
   }
 }
 

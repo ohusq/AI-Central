@@ -1,26 +1,20 @@
-"""Model provider selection and OpenRouter API key storage.
+"""Model provider selection and the OpenRouter API key.
 
 LM Studio stays the default. OpenRouter uses the same OpenAI-compatible wire
 format, so both providers are hidden behind the /v1 proxy routes. The API key
-is encrypted at rest with a master password and only ever kept in memory while
-the server is running.
+lives in the shared encrypted vault (see ``server.vault``) and is never stored
+in a provider-specific file or sent to the browser.
 """
 
 import json
-import os
 
-from cryptography.fernet import Fernet
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-
+from . import vault
 from .config import BASE_DIR, LM_STUDIO_URL
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
 PROVIDERS = ("lmstudio", "openrouter")
 SETTINGS_FILE = BASE_DIR / "tool_data" / "provider_settings.json"
-KEY_FILE = BASE_DIR / "tool_data" / "openrouter_key.enc"
-
-_cached_key = None
+API_KEY_SECRET = vault.OPENROUTER_KEY
 
 
 def _read_settings():
@@ -50,11 +44,17 @@ def set_provider(provider):
     _write_settings(settings)
 
 
+def get_api_key():
+    """Return the OpenRouter key from the unlocked vault, if there is one."""
+    if not vault.is_unlocked():
+        return None
+    return vault.get_secret(API_KEY_SECRET)
+
+
 def get_connection():
     """Return (base_url, api_key, label) for the active provider."""
-    provider = get_provider()
-    if provider == "openrouter":
-        return OPENROUTER_URL, _cached_key, "OpenRouter"
+    if get_provider() == "openrouter":
+        return OPENROUTER_URL, get_api_key(), "OpenRouter"
     return LM_STUDIO_URL, None, "LM Studio"
 
 
@@ -90,58 +90,39 @@ def describe_error(kind, error):
 
 
 def has_key():
-    return KEY_FILE.exists()
+    return vault.has(API_KEY_SECRET)
 
 
 def is_unlocked():
-    return _cached_key is not None
+    return vault.is_unlocked()
 
 
 def key_hint():
     if not has_key():
         return ""
-    if _cached_key and len(_cached_key) > 12:
-        return f"sk-or-...{_cached_key[-4:]}"
+    key = get_api_key()
+    if key and len(key) > 12:
+        return f"sk-or-...{key[-4:]}"
     return "saved (locked)"
 
 
-def _derive_key(master_password, salt):
-    from base64 import urlsafe_b64encode
-
-    kdf = PBKDF2HMAC(
-        algorithm=hashes.SHA256(),
-        iterations=600000,
-        salt=salt,
-        length=32,
-    )
-    return urlsafe_b64encode(kdf.derive(master_password.encode()))
-
-
-def save_key(api_key, master_password):
-    global _cached_key
-    salt = os.urandom(16)
-    token = Fernet(_derive_key(master_password, salt)).encrypt(api_key.encode())
-    KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    KEY_FILE.write_bytes(salt + token)
-    _cached_key = api_key
+def set_key(api_key):
+    """Save the key in the unlocked vault and make OpenRouter active."""
+    vault.set_secret(API_KEY_SECRET, api_key)
     set_provider("openrouter")
 
 
-def unlock(master_password):
-    global _cached_key
-    data = KEY_FILE.read_bytes()
-    f = Fernet(_derive_key(master_password, data[:16]))
-    _cached_key = f.decrypt(data[16:]).decode()
-    return _cached_key
-
-
 def clear_key():
-    global _cached_key
-    _cached_key = None
-    if KEY_FILE.exists():
-        KEY_FILE.unlink()
+    """Remove the key from the vault and fall back to LM Studio if needed."""
+    if vault.is_unlocked():
+        vault.delete_secret(API_KEY_SECRET)
     if get_provider() == "openrouter":
         set_provider("lmstudio")
+
+
+def unlock(master_password):
+    """Compatibility wrapper: unlock the shared vault."""
+    return vault.unlock(master_password)
 
 
 def verify_key(api_key):

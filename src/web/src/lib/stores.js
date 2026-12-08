@@ -21,9 +21,8 @@ export const streamStartIndex = writable(null);
 
 export const modals = writable({
   settings: false,
-  unlock: false,
   connect: false,
-  providerUnlock: false,
+  vaultUnlock: false,
 });
 
 export function openModal(name) {

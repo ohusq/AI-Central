@@ -1,22 +1,18 @@
 import json
 
+from .. import vault
 from .base import BaseTool
-
-_credentials_cache: tuple[str, str] | None = None
-
-
-def set_credentials(email: str, app_password: str) -> None:
-    global _credentials_cache
-    _credentials_cache = (email, app_password)
 
 
 def get_credentials() -> tuple[str, str] | None:
-    return _credentials_cache
-
-
-def clear_credentials_cache() -> None:
-    global _credentials_cache
-    _credentials_cache = None
+    """Read Gmail credentials from the unlocked vault, if they exist."""
+    if not vault.is_unlocked():
+        return None
+    email = vault.get_secret(vault.GMAIL_EMAIL)
+    app_password = vault.get_secret(vault.GMAIL_APP_PASSWORD)
+    if not email or not app_password:
+        return None
+    return email, app_password
 
 
 class GmailTool(BaseTool):
@@ -29,7 +25,7 @@ class GmailTool(BaseTool):
     def execute(self, args: dict) -> str:
         creds = get_credentials()
         if not creds:
-            return '{"error": "Gmail is locked. Open Settings and unlock Gmail first."}'
+            return '{"error": "Gmail is locked. Unlock your vault with your master password first."}'
 
         action = args.get("action", "")
         email_addr, app_pw = creds

@@ -1,5 +1,6 @@
-import { writable } from "svelte/store";
+import { get, writable } from "svelte/store";
 import { closeModal, openModal } from "./stores.js";
+import { vaultStatus } from "./vault.js";
 
 export const gmailStatus = writable({
   loading: true,
@@ -82,9 +83,11 @@ export function handleGmailAction() {
   let status;
   gmailStatus.subscribe((value) => (status = value))();
   if (status.action === "Connect") {
-    openModal("connect");
+    const vault = get(vaultStatus);
+    if (vault.configured && !vault.unlocked) openModal("vaultUnlock");
+    else openModal("connect");
   } else if (status.action === "Unlock") {
-    openModal("unlock");
+    openModal("vaultUnlock");
   } else if (status.action === "Disconnect") {
     if (!confirm("Disconnect Gmail? This will remove your saved credentials.")) return;
     gmailStatus.update((s) => ({ ...s, busy: true, action: "..." }));
@@ -94,19 +97,11 @@ export function handleGmailAction() {
   }
 }
 
-export async function connectGmail({ email, appPassword, masterPassword }) {
+export async function connectGmail({ email, appPassword }) {
   await postJson("/api/gmail/setup", {
     email,
     app_password: appPassword,
-    master_password: masterPassword,
   });
   closeModal("connect");
-  closeModal("settings");
-  refreshGmailStatus();
-}
-
-export async function unlockGmail(masterPassword) {
-  await postJson("/api/gmail/unlock", { master_password: masterPassword });
-  closeModal("unlock");
   refreshGmailStatus();
 }

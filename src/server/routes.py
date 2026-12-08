@@ -4,10 +4,29 @@ from pathlib import Path
 
 from flask import Response, jsonify, request, send_from_directory, stream_with_context
 
-from . import provider
+from . import provider, vault
 from .config import IO_SANDBOX_DIR, SITE_DIR, WEB_DIR
 from .helpers import provider_request
 from .tools import TOOL_EXECUTORS
+
+
+def mask_email(email):
+    if not email or "@" not in email:
+        return ""
+    local, domain = email.split("@", 1)
+    if len(local) <= 1:
+        return f"{local}*@{domain}"
+    return f"{local[0]}{'*' * (len(local) - 1)}@{domain}"
+
+
+def _locked_response():
+    return jsonify({
+        "error": "OpenRouter is locked. Unlock your vault with your master password."
+    }), 503
+
+
+def _password_from(data):
+    return data.get("masterPassword") or data.get("master_password") or ""
 
 
 def register_routes(app):
@@ -39,8 +58,8 @@ def register_routes(app):
 
     @app.route("/v1/models", methods=["GET"])
     def list_models():
-        if provider.get_provider() == "openrouter" and not provider.is_unlocked():
-            return jsonify({"error": "OpenRouter is locked. Unlock it with your master password."}), 503
+        if provider.get_provider() == "openrouter" and not provider.get_api_key():
+            return _locked_response()
         result = provider_request("GET", "/models")
         if "error" in result and not isinstance(result, list):
             return jsonify(result), 503
@@ -48,8 +67,8 @@ def register_routes(app):
 
     @app.route("/v1/chat/completions", methods=["POST"])
     def chat_completions():
-        if provider.get_provider() == "openrouter" and not provider.is_unlocked():
-            return jsonify({"error": "OpenRouter is locked. Unlock it with your master password."}), 503
+        if provider.get_provider() == "openrouter" and not provider.get_api_key():
+            return _locked_response()
 
         body = request.get_json(silent=True) or {}
         is_stream = body.get("stream", False)
@@ -103,6 +122,115 @@ def register_routes(app):
             except Exception as e:
                 return jsonify({"error": str(e)}), 500
 
+    # ── Shared vault routes ───────────────────────────────────────────────────
+
+    @app.route("/api/vault/status", methods=["GET"])
+    def vault_status():
+        state = vault.status()
+        names = state["names"]
+        gmail_configured = (
+            vault.GMAIL_EMAIL in names and vault.GMAIL_APP_PASSWORD in names
+        )
+        key_hint = ""
+        gmail_email = None
+        if state["unlocked"]:
+            key = provider.get_api_key()
+            if key:
+                key_hint = f"sk-or-...{key[-4:]}" if len(key) > 12 else "saved"
+            gmail_email = vault.get_secret(vault.GMAIL_EMAIL)
+        elif provider.has_key():
+            key_hint = "saved (locked)"
+
+        return jsonify({
+            "configured": state["configured"],
+            "unlocked": state["unlocked"],
+            "services": {
+                "openrouter": {
+                    "configured": provider.has_key(),
+                    "unlocked": bool(provider.get_api_key()),
+                },
+                "gmail": {
+                    "configured": gmail_configured,
+                    "unlocked": bool(
+                        gmail_configured
+                        and vault.get_secret(vault.GMAIL_EMAIL)
+                        and vault.get_secret(vault.GMAIL_APP_PASSWORD)
+                    ) if state["unlocked"] else False,
+                },
+            },
+            "keyHint": key_hint,
+            "gmailEmail": mask_email(gmail_email),
+            "pendingLegacy": vault.legacy_pending() if not state["configured"] else [],
+        })
+
+    @app.route("/api/vault/setup", methods=["POST"])
+    def vault_setup():
+        data = request.get_json(silent=True) or {}
+        password = _password_from(data)
+        if not password:
+            return jsonify({"error": "Master password is required"}), 400
+        if len(password) < 4:
+            return jsonify({"error": "Master password must be at least 4 characters"}), 400
+        if vault.is_configured():
+            return jsonify({"error": "The vault is already set up"}), 409
+
+        imported = vault.initialize(password)
+        return jsonify({
+            "success": True,
+            "imported": imported,
+            "needsReentry": vault.legacy_pending(),
+        })
+
+    @app.route("/api/vault/unlock", methods=["POST"])
+    def vault_unlock():
+        data = request.get_json(silent=True) or {}
+        password = _password_from(data)
+        if not password:
+            return jsonify({"error": "Master password is required"}), 400
+        if not vault.is_configured():
+            return jsonify({"error": "No vault has been set up yet"}), 400
+        try:
+            vault.unlock(password)
+        except vault.InvalidPasswordError:
+            return jsonify({"error": "Incorrect master password"}), 403
+        except vault.VaultError as e:
+            return jsonify({"error": str(e)}), 500
+        return jsonify({"success": True})
+
+    @app.route("/api/vault/lock", methods=["POST"])
+    def vault_lock():
+        vault.lock()
+        return jsonify({"success": True})
+
+    @app.route("/api/vault/password", methods=["POST"])
+    def vault_change_password():
+        data = request.get_json(silent=True) or {}
+        current = (
+            data.get("currentPassword")
+            or data.get("current_password")
+            or _password_from(data)
+            or ""
+        )
+        new_password = (
+            data.get("newPassword")
+            or data.get("newMasterPassword")
+            or data.get("new_master_password")
+            or ""
+        )
+        if not current or not new_password:
+            return jsonify({"error": "Both passwords are required"}), 400
+        if len(new_password) < 4:
+            return jsonify({"error": "Master password must be at least 4 characters"}), 400
+        try:
+            vault.change_password(current, new_password)
+        except vault.InvalidPasswordError:
+            return jsonify({"error": "Incorrect current master password"}), 403
+        except vault.VaultLockedError:
+            return jsonify({"error": "Unlock the vault first"}), 403
+        except vault.VaultError as e:
+            return jsonify({"error": str(e)}), 500
+        return jsonify({"success": True})
+
     # ── Model provider routes ─────────────────────────────────────────────────
 
     @app.route("/api/provider/status", methods=["GET"])
@@ -118,17 +246,30 @@ def register_routes(app):
     def provider_setup():
         data = request.get_json(silent=True) or {}
         api_key = (data.get("apiKey") or "").strip()
-        master_password = data.get("masterPassword") or ""
-        if not api_key or not master_password:
-            return jsonify({"error": "API key and master password are required"}), 400
-        if len(master_password) < 4:
-            return jsonify({"error": "Master password must be at least 4 characters"}), 400
+        password = _password_from(data)
+        if not api_key:
+            return jsonify({"error": "API key is required"}), 400
 
         error = provider.verify_key(api_key)
         if error:
             return jsonify({"error": error}), 400
 
-        provider.save_key(api_key, master_password)
+        if not vault.is_configured():
+            if len(password) < 4:
+                return jsonify({"error": "Choose a master password first"}), 400
+            vault.initialize(password)
+        elif not vault.is_unlocked():
+            if not password:
+                return jsonify({
+                    "error": "Unlock your vault with your master password first.",
+                    "locked": True,
+                }), 403
+            try:
+                vault.unlock(password)
+            except vault.InvalidPasswordError:
+                return jsonify({"error": "Incorrect master password"}), 403
+
+        provider.set_key(api_key)
         return jsonify({"success": True})
 
     @app.route("/api/provider/select", methods=["POST"])
@@ -140,9 +281,9 @@ def register_routes(app):
         if selected == "openrouter":
             if not provider.has_key():
                 return jsonify({"error": "Add an OpenRouter API key first"}), 400
-            if not provider.is_unlocked():
+            if not vault.is_unlocked():
                 return jsonify({
-                    "error": "OpenRouter is locked. Unlock it with your master password first.",
+                    "error": "Unlock your vault with your master password first.",
                     "locked": True,
                 }), 403
         provider.set_provider(selected)
@@ -151,14 +292,14 @@ def register_routes(app):
     @app.route("/api/provider/unlock", methods=["POST"])
     def provider_unlock():
         data = request.get_json(silent=True) or {}
-        master_password = data.get("masterPassword") or ""
+        password = _password_from(data)
         if not provider.has_key():
             return jsonify({"error": "No OpenRouter API key is saved"}), 400
-        if not master_password:
+        if not password:
             return jsonify({"error": "Master password is required"}), 400
         try:
-            provider.unlock(master_password)
-        except Exception:
+            vault.unlock(password)
+        except vault.InvalidPasswordError:
             return jsonify({"error": "Incorrect master password"}), 403
         return jsonify({"success": True})
 
@@ -193,10 +334,13 @@ def register_routes(app):
 
     @app.route("/api/gmail/status", methods=["GET"])
     def gmail_status():
-        from .gmail_crypto import has_credentials, mask_email
         from .tools.gmail import get_credentials
 
-        if not has_credentials():
+        names = vault.list_names()
+        configured = (
+            vault.GMAIL_EMAIL in names and vault.GMAIL_APP_PASSWORD in names
+        )
+        if not configured:
             return jsonify({"connected": False, "email": None, "locked": False})
 
         cached = get_credentials()
@@ -212,16 +356,18 @@ def register_routes(app):
     @app.route("/api/gmail/setup", methods=["POST"])
     def gmail_setup():
         data = request.get_json(silent=True) or {}
-        email = data.get("email", "").strip()
-        app_password = data.get("app_password", "").strip()
-        master_password = data.get("master_password", "").strip()
+        email = (data.get("email") or "").strip()
+        app_password = (data.get("app_password") or "").strip()
 
-        if not email or not app_password or not master_password:
-            return jsonify({"error": "All fields are required"}), 400
+        if not email or not app_password:
+            return jsonify({"error": "Email and app password are required"}), 400
         if "@" not in email:
             return jsonify({"error": "Invalid email address"}), 400
+        if not vault.is_configured():
+            return jsonify({"error": "Set up your master password first"}), 400
+        if not vault.is_unlocked():
+            return jsonify({"error": "Unlock your vault first", "locked": True}), 403
 
-        from .gmail_crypto import encrypt_credentials, mask_email
         from .gmail_imap import GmailIMAP
 
         try:
@@ -231,36 +377,33 @@ def register_routes(app):
         except Exception as e:
             return jsonify({"error": f"Gmail connection failed: {str(e)}"}), 400
 
-        encrypt_credentials(email, app_password, master_password)
-
-        from .tools.gmail import set_credentials
-        set_credentials(email, app_password)
-
+        vault.update_secrets({
+            vault.GMAIL_EMAIL: email,
+            vault.GMAIL_APP_PASSWORD: app_password,
+        })
         return jsonify({"success": True, "email": mask_email(email)})
 
     @app.route("/api/gmail/unlock", methods=["POST"])
     def gmail_unlock():
         data = request.get_json(silent=True) or {}
-        master_password = data.get("master_password", "").strip()
-
-        if not master_password:
+        password = _password_from(data)
+        if not password:
             return jsonify({"error": "Master password is required"}), 400
-
-        from .gmail_crypto import decrypt_credentials, mask_email
-        from .tools.gmail import set_credentials
-
         try:
-            creds = decrypt_credentials(master_password)
-            set_credentials(creds["email"], creds["app_password"])
-            return jsonify({"success": True, "email": mask_email(creds["email"])})
-        except Exception:
+            vault.unlock(password)
+        except vault.InvalidPasswordError:
             return jsonify({"error": "Incorrect master password"}), 403
+        from .tools.gmail import get_credentials
+
+        creds = get_credentials()
+        return jsonify({
+            "success": True,
+            "email": mask_email(creds[0]) if creds else None,
+        })
 
     @app.route("/api/gmail/disconnect", methods=["POST"])
     def gmail_disconnect():
-        from .gmail_crypto import clear_credentials
-        from .tools.gmail import clear_credentials_cache
-
-        clear_credentials()
-        clear_credentials_cache()
+        if vault.is_unlocked():
+            vault.delete_secret(vault.GMAIL_EMAIL)
+            vault.delete_secret(vault.GMAIL_APP_PASSWORD)
         return jsonify({"success": True})
