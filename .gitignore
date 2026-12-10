@@ -10,10 +10,7 @@ NOTES.TXT
 
 # Encrypted credentials and provider settings (never commit secrets)
 src/tool_data/*.enc
-src/tool_data/provider_settings.json
-
-# This one is for mainly LLMs to easily add a tool. More reference, not really a main project addition
-HOW_TO_ADD_A_TOOL.txt
+src/tool_data/*.json
 
 # Now looking back at me writing the text before this, I have immense regret since this will slow down my development a shit ton.
 # Planning on redoing a big part of the project anyways, since its mostly AI slop. Will keep the UI the same except for some backend and how it all functions.

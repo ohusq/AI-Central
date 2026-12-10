@@ -995,6 +995,12 @@ body.sent .result-container::-webkit-scrollbar-corner {
   opacity: 1;
 }
 
+/* Only the topmost active overlay should dim the screen. */
+.modal-overlay.active:has(~ .modal-overlay.active),
+body:has(.permission-overlay.active) .modal-overlay.active {
+  background: transparent;
+}
+
 .modal-box {
   background: #1e1e1e;
   border: 1px solid #444;
