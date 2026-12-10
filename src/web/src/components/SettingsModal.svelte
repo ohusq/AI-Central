@@ -220,6 +220,20 @@
   function handleModelChange() {
     saveSelectedModel($selectedModel);
   }
+
+  function handleSettingsTabsWheel(event) {
+    const tabs = event.currentTarget;
+    const maxScrollLeft = tabs.scrollWidth - tabs.clientWidth;
+    if (maxScrollLeft <= 0) return;
+
+    const delta =
+      Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    const scrollLeft = Math.max(0, Math.min(maxScrollLeft, tabs.scrollLeft + delta));
+    if (scrollLeft === tabs.scrollLeft) return;
+
+    event.preventDefault();
+    tabs.scrollLeft = scrollLeft;
+  }
 </script>
 
 <div
@@ -234,7 +248,7 @@
       <span class="modal-title">Settings</span>
       <button class="modal-close" id="settings-close-btn" on:click={() => closeModal("settings")}>&times;</button>
     </div>
-    <div class="settings-tabs">
+    <div class="settings-tabs" on:wheel|nonpassive={handleSettingsTabsWheel}>
       <button class="settings-tab" data-tab="ai" class:active={tab === "ai"} on:click={() => (tab = "ai")}>AI Provider</button>
       <button class="settings-tab" data-tab="services" class:active={tab === "services"} on:click={() => (tab = "services")}>Services</button>
       <button class="settings-tab" data-tab="security" class:active={tab === "security"} on:click={() => (tab = "security")}>Security</button>

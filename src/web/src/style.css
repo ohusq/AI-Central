@@ -1672,7 +1672,14 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   border-bottom: 1px solid #3a3a3a;
   overflow-x: auto;
   overflow-y: hidden;
+  scroll-behavior: smooth;
   scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-tabs {
+    scroll-behavior: auto;
+  }
 }
 
 .settings-tabs::-webkit-scrollbar {
