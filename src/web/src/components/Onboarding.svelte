@@ -91,7 +91,7 @@
     <header class="setup-header">
       <a class="setup-brand" href="/" aria-label="AI Central home">AI CENTRAL</a>
       <div class="setup-progress" aria-label={step === "provider" ? "Step 1 of 2" : "Step 2 of 2"}>
-        <span class:active={step === "provider"}></span>
+        <span class:active={step === "provider"} class:complete={step === "vault"}></span>
         <span class:active={step === "vault"}></span>
       </div>
     </header>
