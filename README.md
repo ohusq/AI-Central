@@ -30,9 +30,15 @@ uv run python server.py
 The server opens <http://localhost:8080> in your browser. Press `Ctrl+C` to
 stop it.
 
-## Choose a provider
+## First-time setup and providers
 
-LM Studio is the default. In LM Studio:
+The first time you open AI Central, choose LM Studio or OpenRouter and create
+a master password for the encrypted credential vault. If you choose OpenRouter,
+enter your API key during setup; AI Central saves it in the vault and uses
+OpenRouter rather than checking LM Studio. The conversation screen opens once
+setup is complete. Your vault unlocks once after each server restart.
+
+To use LM Studio, set it up as follows:
 
 1. Download and load a model.
 2. Open the Developer or Local Server tab.
@@ -43,10 +49,9 @@ LM Studio is the default. In LM Studio:
 You do not need to enable CORS. Requests to LM Studio go through the Flask
 server.
 
-For OpenRouter, open AI Central's Settings panel, choose **AI Provider**, and
-save an API key. All saved credentials share one encrypted vault, protected by
-a single master password you set under **Settings → Security**. Unlock it once
-after restarting the server.
+To switch providers later, open AI Central's Settings panel and choose
+**AI Provider**. All saved credentials share the encrypted vault, protected
+by the master password you set during first-time setup.
 
 The provider and selected model can be changed from Settings at any time.
 

@@ -200,7 +200,11 @@ export async function initChat() {
 
   await refreshProviderStatus();
   await refreshVaultStatus();
-  await refreshModel();
+  if (get(vaultStatus).configured) {
+    await refreshModel();
+  } else {
+    modelAvailable.set(false);
+  }
 
   try {
     const envRes = await fetch("/environment");

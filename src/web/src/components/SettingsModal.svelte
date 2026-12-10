@@ -94,6 +94,14 @@
     }
   }
 
+  function handleRemoveOpenRouterKey() {
+    if (!openRouterUnlocked) {
+      openModal("vaultUnlock");
+      return;
+    }
+    removeOpenRouterKey();
+  }
+
   async function saveOpenRouterKey() {
     providerError = "";
     if (!apiKey.trim()) {
@@ -277,6 +285,14 @@
                   disabled={providerBusy}
                   on:click={handleOpenRouterAction}
                 >{openRouterActionLabel}</button>
+                {#if openRouterConfigured}
+                  <button
+                    class="service-btn service-btn-remove"
+                    id="provider-remove-btn"
+                    disabled={providerBusy}
+                    on:click={handleRemoveOpenRouterKey}
+                  >Remove key</button>
+                {/if}
               </div>
             </div>
           </div>
@@ -313,19 +329,6 @@
                 <button class="modal-btn modal-btn-secondary" on:click={() => openModal("vaultUnlock")}>Unlock vault</button>
               </div>
             {/if}
-          </div>
-        {:else}
-          <div class="settings-section">
-            <div class="settings-section-title">Saved OpenRouter key</div>
-            <p class="provider-note">
-              {openRouterUnlocked ? "Unlocked and ready to use." : "Locked. Unlock your vault after each restart."}
-            </p>
-            <div class="modal-actions">
-              {#if !openRouterUnlocked}
-                <button class="modal-btn modal-btn-secondary" on:click={() => openModal("vaultUnlock")}>Unlock</button>
-              {/if}
-              <button class="modal-btn modal-btn-secondary" id="provider-remove-btn" disabled={providerBusy} on:click={removeOpenRouterKey}>Remove key</button>
-            </div>
           </div>
         {/if}
 
