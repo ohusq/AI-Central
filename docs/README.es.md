@@ -90,6 +90,12 @@ ruta es experimental y no se ha probado en producción; se verificó con un
 servidor simulado compatible con OpenAI, no con una instalación real de
 Ollama.
 
+> **Nota:** La compatibilidad con Ollama y servidores compatibles con OpenAI
+> sigue siendo experimental. Si no te funciona o necesitas cambiar alguna
+> variable de entorno o cómo se enrutan las peticiones,
+> [abre un issue en GitHub](https://github.com/ohusq/AI-Central/issues) y lo
+> arreglaré lo antes posible.
+
 ### Por qué el archivo hosts no puede hacer esto
 
 Un archivo hosts solo asigna nombres de host a direcciones IP. No puede

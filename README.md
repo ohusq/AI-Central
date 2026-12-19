@@ -86,6 +86,12 @@ LiteLLM, or another server that implements the OpenAI-compatible
 experimental and has not been tested in production; it was verified against a
 mock OpenAI-compatible server, not a real Ollama install.
 
+> **Note:** The Ollama and OpenAI-compatible support is still experimental. If
+> it does not work for you or you need a change to an environment variable or
+> how requests are routed, please
+> [open a GitHub issue](https://github.com/ohusq/AI-Central/issues) and I will
+> fix it as soon as possible.
+
 ### Why the hosts file cannot do this
 
 A hosts file only maps hostnames to IP addresses. It cannot change ports, so

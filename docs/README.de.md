@@ -90,6 +90,12 @@ implementiert. Dieser Weg ist experimentell und nicht in der Produktion
 getestet; er wurde gegen einen nachgebildeten OpenAI-kompatiblen Server
 geprüft, nicht gegen eine echte Ollama-Installation.
 
+> **Hinweis:** Die Unterstützung für Ollama und OpenAI-kompatible Server ist
+> noch experimentell. Wenn es bei dir nicht funktioniert oder du eine Änderung
+> an einer Umgebungsvariable oder am Routing der Anfragen brauchst,
+> [öffne bitte ein GitHub-Issue](https://github.com/ohusq/AI-Central/issues) –
+> ich behebe es so schnell wie möglich.
+
 ### Warum die hosts-Datei dafür nicht funktioniert
 
 Eine hosts-Datei ordnet nur Hostnamen IP-Adressen zu. Sie kann keine Ports

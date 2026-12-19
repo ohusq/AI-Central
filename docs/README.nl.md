@@ -89,6 +89,12 @@ experimenteel en niet in productie getest; het is gecontroleerd tegen een
 nagebootste OpenAI-compatibele server, niet tegen een echte
 Ollama-installatie.
 
+> **Let op:** De ondersteuning voor Ollama en OpenAI-compatibele servers is nog
+> experimenteel. Werkt het niet bij je, of heb je een wijziging nodig aan een
+> omgevingsvariabele of hoe verzoeken worden gerouteerd,
+> [open dan een GitHub-issue](https://github.com/ohusq/AI-Central/issues); ik
+> los het zo snel mogelijk op.
+
 ### Waarom het hosts-bestand dit niet kan
 
 Een hosts-bestand koppelt alleen hostnamen aan IP-adressen. Het kan geen
