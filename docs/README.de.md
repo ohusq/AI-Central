@@ -1,7 +1,7 @@
 # AI Central
 
 <p align="center">
-  <a href="README.md"><img src="https://img.shields.io/badge/English-555555?style=for-the-badge" alt="English"></a>
+  <a href="../README.md"><img src="https://img.shields.io/badge/English-555555?style=for-the-badge" alt="English"></a>
   <a href="README.nl.md"><img src="https://img.shields.io/badge/Nederlands-555555?style=for-the-badge" alt="Nederlands"></a>
   <a href="README.de.md"><img src="https://img.shields.io/badge/Deutsch-1f6feb?style=for-the-badge" alt="Deutsch"></a>
   <a href="README.es.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-555555?style=for-the-badge" alt="Español"></a>
@@ -20,7 +20,7 @@ sensible Vorgänge lassen sich über das Berechtigungsfenster steuern.
 
 ## Demo
 
-![Startbildschirm von AI Central](demo/AI-Central-Demo.png)
+![Startbildschirm von AI Central](imgs/AI-Central-Demo.png)
 
 Der Startbildschirm von AI Central: Gesprächsliste links, eine wechselnde
 lokale Begrüßung und das Nachrichtenfeld.
@@ -280,11 +280,13 @@ einem Server-Neustart entsperrt werden.
 
 ```text
 .
-├── demo/                  Screenshot used in this README
 ├── README.md              English (main)
-├── README.nl.md           Dutch translation
-├── README.de.md           German translation
-├── README.es.md           Spanish translation
+├── docs/
+│   ├── imgs/
+│   │   └── AI-Central-Demo.png
+│   ├── README.nl.md       Dutch translation
+│   ├── README.de.md       German translation
+│   └── README.es.md       Spanish translation
 ├── SECURITY.md
 └── src/
     ├── server.py          Entry point for the Flask server
@@ -398,5 +400,5 @@ hast, werden alte verschlüsselte Anmeldedaten automatisch importiert, sofern du
 dasselbe Master-Passwort verwendest; andernfalls gib sie erneut in Settings
 ein.
 
-Siehe [SECURITY.md](SECURITY.md) für Hinweise zum Melden von
+Siehe [SECURITY.md](../SECURITY.md) für Hinweise zum Melden von
 Sicherheitsproblemen.

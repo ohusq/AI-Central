@@ -2,9 +2,9 @@
 
 <p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/English-1f6feb?style=for-the-badge" alt="English"></a>
-  <a href="README.nl.md"><img src="https://img.shields.io/badge/Nederlands-555555?style=for-the-badge" alt="Nederlands"></a>
-  <a href="README.de.md"><img src="https://img.shields.io/badge/Deutsch-555555?style=for-the-badge" alt="Deutsch"></a>
-  <a href="README.es.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-555555?style=for-the-badge" alt="Español"></a>
+  <a href="docs/README.nl.md"><img src="https://img.shields.io/badge/Nederlands-555555?style=for-the-badge" alt="Nederlands"></a>
+  <a href="docs/README.de.md"><img src="https://img.shields.io/badge/Deutsch-555555?style=for-the-badge" alt="Deutsch"></a>
+  <a href="docs/README.es.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-555555?style=for-the-badge" alt="Español"></a>
 </p>
 
 AI Central is a small, local-first chat app for talking to an AI model and
@@ -20,7 +20,7 @@ permissions panel.
 
 ## Demo
 
-![AI Central start screen](demo/AI-Central-Demo.png)
+![AI Central start screen](docs/imgs/AI-Central-Demo.png)
 
 The AI Central start screen: conversation list on the left, a rotating local
 greeting, and the message box.
@@ -263,11 +263,13 @@ unlocked after a server restart.
 
 ```text
 .
-├── demo/                  Screenshot used in this README
 ├── README.md              English (main)
-├── README.nl.md           Dutch translation
-├── README.de.md           German translation
-├── README.es.md           Spanish translation
+├── docs/
+│   ├── imgs/
+│   │   └── AI-Central-Demo.png
+│   ├── README.nl.md       Dutch translation
+│   ├── README.de.md       German translation
+│   └── README.es.md       Spanish translation
 ├── SECURITY.md
 └── src/
     ├── server.py          Entry point for the Flask server

@@ -1,7 +1,7 @@
 # AI Central
 
 <p align="center">
-  <a href="README.md"><img src="https://img.shields.io/badge/English-555555?style=for-the-badge" alt="English"></a>
+  <a href="../README.md"><img src="https://img.shields.io/badge/English-555555?style=for-the-badge" alt="English"></a>
   <a href="README.nl.md"><img src="https://img.shields.io/badge/Nederlands-1f6feb?style=for-the-badge" alt="Nederlands"></a>
   <a href="README.de.md"><img src="https://img.shields.io/badge/Deutsch-555555?style=for-the-badge" alt="Deutsch"></a>
   <a href="README.es.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-555555?style=for-the-badge" alt="Español"></a>
@@ -20,7 +20,7 @@ je beheren via het machtigingenpaneel.
 
 ## Demo
 
-![AI Central startscherm](demo/AI-Central-Demo.png)
+![AI Central startscherm](imgs/AI-Central-Demo.png)
 
 Het startscherm van AI Central: de gesprekslijst links, een wisselende lokale
 begroeting en het berichtvak.
@@ -273,11 +273,13 @@ herstart van de server worden ontgrendeld.
 
 ```text
 .
-├── demo/                  Screenshot used in this README
 ├── README.md              English (main)
-├── README.nl.md           Dutch translation
-├── README.de.md           German translation
-├── README.es.md           Spanish translation
+├── docs/
+│   ├── imgs/
+│   │   └── AI-Central-Demo.png
+│   ├── README.nl.md       Dutch translation
+│   ├── README.de.md       German translation
+│   └── README.es.md       Spanish translation
 ├── SECURITY.md
 └── src/
     ├── server.py          Entry point for the Flask server
@@ -389,4 +391,4 @@ samen ontgrendeld. Heb je de kluis pas na een upgrade ingesteld, dan worden
 oude versleutelde inloggegevens automatisch geïmporteerd als je hetzelfde
 hoofdwachtwoord gebruikt; anders vul je ze opnieuw in via Settings.
 
-Zie [SECURITY.md](SECURITY.md) voor het melden van een beveiligingsprobleem.
+Zie [SECURITY.md](../SECURITY.md) voor het melden van een beveiligingsprobleem.
