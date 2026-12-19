@@ -3,11 +3,15 @@ import { modelName } from "./stores.js";
 
 const MODEL_KEY = "ai-central-model";
 
+const LOCAL_URL_FALLBACK = "http://localhost:1234";
+
 // Credential status lives in vault.js. This store only tracks the active
-// provider and model discovery errors.
+// provider, experimental local endpoint info, and model discovery errors.
 export const providerStatus = writable({
   loading: true,
   provider: "lmstudio",
+  customLocal: false,
+  localUrl: LOCAL_URL_FALLBACK,
   error: "",
 });
 
@@ -48,12 +52,20 @@ export async function refreshProviderStatus() {
     const res = await fetch("/api/provider/status");
     if (!res.ok) throw new Error("Could not read the provider settings");
     const data = await res.json();
-    providerStatus.set({ loading: false, provider: data.provider, error: "" });
+    providerStatus.set({
+      loading: false,
+      provider: data.provider,
+      customLocal: !!data.customLocal,
+      localUrl: data.localUrl || LOCAL_URL_FALLBACK,
+      error: "",
+    });
     return data;
   } catch (err) {
     providerStatus.set({
       loading: false,
       provider: "lmstudio",
+      customLocal: false,
+      localUrl: LOCAL_URL_FALLBACK,
       error: err.message || "Could not reach the AI Central server",
     });
     return get(providerStatus);

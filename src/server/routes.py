@@ -237,6 +237,8 @@ def register_routes(app):
     def provider_status():
         return jsonify({
             "provider": provider.get_provider(),
+            "customLocal": provider.is_custom_local(),
+            "localUrl": provider.local_url(),
             "keyConfigured": provider.has_key(),
             "unlocked": provider.is_unlocked(),
             "keyHint": provider.key_hint(),

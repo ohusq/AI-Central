@@ -117,8 +117,12 @@
           >
             <span class="setup-provider-icon" aria-hidden="true">&#x1F3E0;</span>
             <span class="setup-provider-copy">
-              <strong>LM Studio</strong>
-              <span>Run a model locally on this computer.</span>
+              <strong>{$providerStatus.customLocal ? "OpenAI-compatible" : "LM Studio"}</strong>
+              <span>
+                {$providerStatus.customLocal
+                  ? `Use the custom endpoint at ${$providerStatus.localUrl}.`
+                  : "Run a model locally on this computer."}
+              </span>
             </span>
             <span class="setup-radio" aria-hidden="true"></span>
           </button>

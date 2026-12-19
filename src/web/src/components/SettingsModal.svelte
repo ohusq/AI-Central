@@ -171,7 +171,7 @@
   }
 
   async function removeOpenRouterKey() {
-    if (!confirm("Remove the saved OpenRouter API key and switch back to LM Studio?")) return;
+    if (!confirm("Remove the saved OpenRouter API key and switch back to the local provider?")) return;
     providerBusy = true;
     providerError = "";
     try {
@@ -308,8 +308,12 @@
               <div class="service-card-left">
                 <span class="service-icon">&#x1F3E0;</span>
                 <div class="service-info">
-                  <span class="service-name">LM Studio</span>
-                  <span class="service-status">Local model server on port 1234</span>
+                  <span class="service-name">{$providerStatus.customLocal ? "OpenAI-compatible" : "LM Studio"}</span>
+                  <span class="service-status">
+                    {$providerStatus.customLocal
+                      ? `Custom endpoint at ${$providerStatus.localUrl}`
+                      : "Local model server on port 1234"}
+                  </span>
                 </div>
               </div>
               <div class="service-card-right">
@@ -392,14 +396,20 @@
 
         <div class="settings-section">
           <div class="settings-section-title">Model</div>
-          {#if $providerStatus.provider === "openrouter"}
-            <label class="connect-label" for="provider-model">OpenRouter model ID</label>
+          {#if $providerStatus.provider === "openrouter" || $providerStatus.customLocal}
+            <label class="connect-label" for="provider-model">
+              {$providerStatus.provider === "openrouter"
+                ? "OpenRouter model ID"
+                : "OpenAI-compatible model ID"}
+            </label>
             <input
               id="provider-model"
               class="modal-input"
               list="provider-model-list"
               bind:value={$selectedModel}
-              placeholder="openrouter/free"
+              placeholder={$providerStatus.provider === "openrouter"
+                ? "openrouter/free"
+                : "model-id"}
               autocomplete="off"
               on:change={handleModelChange}
             />
@@ -409,7 +419,11 @@
               {/each}
             </datalist>
             <p class="provider-note">
-              Type to search the {$availableModels.length} models available to your key. Your choice is remembered on this device.
+              {#if $providerStatus.provider === "openrouter"}
+                Type to search the {$availableModels.length} models available to your key. Your choice is remembered on this device.
+              {:else}
+                Type to search the {$availableModels.length} models reported by {$providerStatus.localUrl}, or enter a model ID. Your choice is remembered on this device.
+              {/if}
             </p>
           {:else}
             <p class="provider-note">

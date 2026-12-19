@@ -137,7 +137,13 @@ function toolDetailFromArgs(toolName, args) {
 // model change in Settings.
 export async function refreshModel() {
   const status = get(providerStatus);
-  const label = status.provider === "openrouter" ? "OpenRouter" : "LM Studio";
+  const isOpenRouter = status.provider === "openrouter";
+  const isCustomLocal = !isOpenRouter && status.customLocal;
+  const label = isOpenRouter
+    ? "OpenRouter"
+    : isCustomLocal
+      ? "OpenAI-compatible server"
+      : "LM Studio";
 
   const vault = get(vaultStatus);
   if (
@@ -158,15 +164,8 @@ export async function refreshModel() {
       return;
     }
 
-    if (status.provider === "lmstudio") {
-      // Use the single loaded model, but keep any OpenRouter choice saved.
-      modelName.set(models[0]);
-      if (models.length > 1) {
-        alert(
-          "Please disable 'Just-in-Time Model Loading' in your LM Studio API, otherwise we can't check if a model is loaded in or auto-select the wrong one.",
-        );
-      }
-    } else {
+    if (isOpenRouter || isCustomLocal) {
+      // Let the user choose a model ID from the server's /v1/models list.
       const saved = get(selectedModel);
       const id = models.includes(saved)
         ? saved
@@ -174,14 +173,25 @@ export async function refreshModel() {
           ? "openai/gpt-4o-mini"
           : models[0];
       saveSelectedModel(id);
+    } else {
+      // Use the single loaded model, but keep any earlier choice saved.
+      modelName.set(models[0]);
+      if (models.length > 1) {
+        alert(
+          "Please disable 'Just-in-Time Model Loading' in your LM Studio API, otherwise we can't check if a model is loaded in or auto-select the wrong one.",
+        );
+      }
     }
 
     modelAvailable.set(true);
   } catch (err) {
     modelAvailable.set(false);
     if (err instanceof TypeError) {
+      const hint = isCustomLocal
+        ? `Make sure the AI Central server is running and the OpenAI-compatible server at ${status.localUrl} is reachable.`
+        : "Make sure the AI Central server is running (and LM Studio's local server, if you use it).";
       alert(
-        `Cannot connect to ${label}. Make sure the AI Central server is running (and LM Studio's local server, if you use it). Check the console (F12) for details.`,
+        `Cannot connect to ${label}. ${hint} Check the console (F12) for details.`,
       );
     } else {
       console.error("Model discovery failed:", err);
