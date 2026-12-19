@@ -54,7 +54,7 @@ export function resolvePermission(decision) {
   permissionRequest.set(null);
 
   if (decision === "once") {
-    permissions[permissionToolName] = "session";
+    // One-time approval: do not persist any permission state for this tool.
     permissionResolve(true);
   } else if (decision === "always") {
     permissions[permissionToolName] = "always";

@@ -232,9 +232,9 @@ Each tool can be set to **Ask**, **Allow**, or **Deny**:
 
 When a tool asks for approval in the chat, you can **Deny**, **Allow Once**
 (applies to that call only), or **Always Allow** (saves the Allow choice).
-Currently, **Gmail Send** is the tool that prompts for confirmation before
-sending. If you allow once, the next call asks again. Other tools currently
-run without a prompt; choosing **Deny** still blocks them.
+**File Operations** and **Gmail Send** prompt before running. If you allow
+once, the next call asks again. Other tools run without a prompt; choosing
+**Deny** still blocks them.
 
 The **Reset tool permissions** button at the bottom of the Permissions tab
 returns every tool to **Ask** and clears saved Allow/Deny choices. It shows an

@@ -248,10 +248,9 @@ Cada herramienta se puede configurar en **Ask**, **Allow** o **Deny**:
 
 Cuando una herramienta pide aprobación en el chat, puedes elegir **Deny**,
 **Allow Once** (solo para esa llamada) o **Always Allow** (guarda Allow).
-Actualmente, **Gmail Send** es la herramienta que pide confirmación antes de
-enviar. Si eliges Allow Once, la siguiente llamada volverá a preguntar. Las
-demás herramientas se ejecutan actualmente sin preguntar; **Deny** sí las
-bloquea.
+**File Operations** y **Gmail Send** piden confirmación antes de ejecutarse. Si
+eliges Allow Once, la siguiente llamada volverá a preguntar. Las demás
+herramientas se ejecutan sin preguntar; **Deny** sí las bloquea.
 
 El botón **Reset tool permissions** al final de la pestaña Permissions devuelve
 todas las herramientas a **Ask** y borra las elecciones Allow/Deny guardadas.

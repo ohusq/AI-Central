@@ -8,7 +8,7 @@ registerTool({
     "Read, write, list, or delete files inside the AI Central workspace folder. " +
     "Use paths relative to that folder (e.g. notes.txt). Only use an absolute " +
     "path or ~/Desktop/... when the user explicitly named that exact location.",
-  requiresPermission: true,
+  needsPermission: true,
   parameters: {
     type: "object",
     properties: {

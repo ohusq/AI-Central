@@ -248,9 +248,9 @@ Jedes Tool kann auf **Ask**, **Allow** oder **Deny** gesetzt werden:
 
 Wenn ein Tool im Chat um Freigabe bittet, kannst du **Deny**, **Allow Once**
 (nur für diesen Aufruf) oder **Always Allow** (speichert Allow) wählen.
-Derzeit ist **Gmail Send** das Tool, das vor dem Senden eine Bestätigung
-verlangt. Wählst du Allow Once, fragt der nächste Aufruf wieder nach. Andere
-Tools laufen derzeit ohne Abfrage; **Deny** blockiert sie trotzdem.
+**File Operations** und **Gmail Send** verlangen vor der Ausführung eine
+Bestätigung. Wählst du Allow Once, fragt der nächste Aufruf wieder nach. Andere
+Tools laufen ohne Abfrage; **Deny** blockiert sie trotzdem.
 
 Die Schaltfläche **Reset tool permissions** unten im Tab Permissions setzt jedes
 Tool auf **Ask** zurück und löscht gespeicherte Allow/Deny-Entscheidungen.

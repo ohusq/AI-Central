@@ -240,10 +240,10 @@ Elke tool kun je instellen op **Ask**, **Allow** of **Deny**:
 - **Deny** blokkeert de tool.
 
 Als een tool in de chat om goedkeuring vraagt, kun je **Deny**, **Allow Once**
-(alleen voor die aanroep) of **Always Allow** (slaat Allow op) kiezen. Op dit
-moment is **Gmail Send** de tool die vóór het verzenden om bevestiging vraagt.
+(alleen voor die aanroep) of **Always Allow** (slaat Allow op) kiezen.
+**File Operations** en **Gmail Send** vragen om bevestiging voordat ze draaien.
 Kies je Allow Once, dan vraagt de volgende aanroep weer om toestemming. Andere
-tools draaien momenteel zonder vraag; **Deny** blokkeert ze wel.
+tools draaien zonder vraag; **Deny** blokkeert ze wel.
 
 De knop **Reset tool permissions** onderaan het tabblad Permissions zet elke
 tool terug naar **Ask** en wist opgeslagen Allow/Deny-keuzes. Je krijgt eerst
