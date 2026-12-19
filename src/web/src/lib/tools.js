@@ -220,8 +220,3 @@ export async function executeTool(name, args) {
 
   return await tool.execute(args);
 }
-
-export function getInfo(name) {
-  const tool = tools[name];
-  return tool ? { name: tool.name } : null;
-}

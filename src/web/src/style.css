@@ -757,6 +757,30 @@ body.sent .result-container::-webkit-scrollbar-corner {
   color: #e0e0e0;
 }
 
+.perm-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  vertical-align: middle;
+}
+
+.perm-tool-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #2a2a2a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.perm-tool-icon .tool-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
 .perm-code {
   display: block;
   background: #111;
@@ -809,6 +833,11 @@ body.sent .result-container::-webkit-scrollbar-corner {
 
 .perm-btn:active {
   filter: brightness(0.9);
+}
+
+.perm-btn:focus-visible {
+  outline: 2px solid #777;
+  outline-offset: 2px;
 }
 
 .perm-deny {
@@ -1068,6 +1097,12 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   color: #e0e0e0;
 }
 
+.modal-close:focus-visible {
+  outline: 2px solid #777;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .modal-body {
   padding: 18px 22px 22px;
 }
@@ -1121,6 +1156,11 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 .modal-btn-primary:hover {
   background: #1e4568;
   border-color: #3a7aaa;
+}
+
+.modal-btn:focus-visible {
+  outline: 2px solid #777;
+  outline-offset: 2px;
 }
 
 .modal-btn-secondary {
@@ -1733,6 +1773,12 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   box-shadow: inset 0 -2px 0 #ccc;
 }
 
+.settings-tab:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
 .tab-content {
   display: none;
 }
@@ -1895,6 +1941,13 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   background: #1a1a1a;
   border: 1px solid #2a2a2a;
   border-radius: 10px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.perm-item:hover,
+.perm-item:focus-within {
+  border-color: #3a3a3a;
+  background: #1c1c1c;
 }
 
 .perm-item-left {
@@ -1999,6 +2052,11 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   color: #bbb;
 }
 
+.perm-toggle-btn:focus-visible {
+  outline: 2px solid #777;
+  outline-offset: 2px;
+}
+
 .perm-toggle-btn.active-ask {
   background: #1a2a1a;
   border-color: #2a5a2a;
@@ -2028,9 +2086,10 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 .perm-reset-btn {
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 12px;
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid #5a2a2a;
@@ -2039,6 +2098,7 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
+  text-align: left;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
@@ -2058,6 +2118,7 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .perm-reset-icon {
@@ -2075,6 +2136,7 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
 }
 
 .perm-reset-count {
@@ -2147,6 +2209,10 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   color: #f08080;
 }
 
+.perm-reset-confirm:focus-visible {
+  outline-color: #e06666;
+}
+
 .perm-reset-note {
   margin-top: 10px;
   font-size: 12px;
@@ -2156,9 +2222,26 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 @media (prefers-reduced-motion: reduce) {
   .perm-reset-chevron,
   .perm-category-chevron,
-  .perm-reset-warning {
+  .perm-reset-warning,
+  .perm-item {
     transition: none;
     animation: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .perm-item {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .perm-item-left {
+    width: 100%;
+  }
+
+  .perm-item-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 

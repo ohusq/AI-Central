@@ -1,5 +1,6 @@
 <script>
   import { permissionRequest, resolvePermission } from "../lib/tools.js";
+  import ToolIcon from "./ToolIcon.svelte";
 </script>
 
 <div class="permission-overlay" class:active={!!$permissionRequest}>
@@ -9,7 +10,10 @@
       <div class="perm-body">
         <div class="perm-row">
           <span class="perm-label">Tool:</span>
-          <span id="perm-tool-name" class="perm-value">{$permissionRequest.toolName}</span>
+          <span class="perm-tool">
+            <span class="perm-tool-icon"><ToolIcon name={$permissionRequest.toolName} /></span>
+            <span id="perm-tool-name" class="perm-value">{$permissionRequest.toolName}</span>
+          </span>
         </div>
         <div class="perm-row">
           <span class="perm-label">Description:</span>
