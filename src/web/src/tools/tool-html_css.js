@@ -4,7 +4,6 @@ registerTool({
   name: "html_css",
   description:
     "Fetch HTML and CSS documentation from MDN (Mozilla Developer Network). Use this for questions about HTML elements, attributes, CSS properties, selectors, layout (flexbox, grid), animations, responsive design, and web standards.",
-  icon: "\u003C\u002F\u003E",
   parameters: {
     type: "object",
     properties: {

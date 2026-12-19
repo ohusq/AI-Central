@@ -4,7 +4,6 @@ registerTool({
   name: "weather",
   description:
     "Get current weather conditions for a location. Leave location empty to auto-detect.",
-  icon: "\u2601",
   parameters: {
     type: "object",
     properties: {

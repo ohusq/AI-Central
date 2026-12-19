@@ -4,7 +4,6 @@ registerTool({
   name: "news",
   description:
     "Fetch recent news articles about a given subject. Uses Google News (no API key required) with a DuckDuckGo fallback. Returns headlines, sources, dates, and summaries.",
-  icon: "\uD83D\uDCF0",
   parameters: {
     type: "object",
     properties: {

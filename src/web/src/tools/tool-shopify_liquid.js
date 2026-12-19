@@ -5,7 +5,6 @@ registerTool({
   description:
     "Search Shopify Liquid documentation for tags, filters, objects, and language basics. " +
     "Use this for any Shopify theme development, Liquid syntax, or storefront rendering questions.",
-  icon: "\u2112",
   parameters: {
     type: "object",
     properties: {

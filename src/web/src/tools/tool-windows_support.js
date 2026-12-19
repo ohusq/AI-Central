@@ -4,7 +4,6 @@ registerTool({
   name: "windows_support",
   description:
     "Search Microsoft documentation and support articles for Windows issues, errors, and features.",
-  icon: "\u229E",
   parameters: {
     type: "object",
     properties: {

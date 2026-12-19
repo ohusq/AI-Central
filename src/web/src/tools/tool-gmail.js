@@ -5,7 +5,6 @@ registerTool({
   displayName: "Gmail Read",
   description:
     "Search and read emails from your Gmail inbox. Use to find verification codes, check unread mail, or look up specific messages.",
-  icon: "\u2709",
   parameters: {
     type: "object",
     properties: {
@@ -43,7 +42,6 @@ registerTool({
   displayName: "Gmail Send",
   description:
     "Send new emails or reply to existing ones from your Gmail inbox. Writing and sending requires user approval.",
-  icon: "\u2709",
   parameters: {
     type: "object",
     properties: {

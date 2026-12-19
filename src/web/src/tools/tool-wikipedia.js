@@ -4,7 +4,6 @@ registerTool({
   name: "wikipedia",
   description:
     'Search Wikipedia or get a summary of a specific page. Use "search" to find pages by keyword, use "summary" to read a specific page.',
-  icon: "W",
   parameters: {
     type: "object",
     properties: {

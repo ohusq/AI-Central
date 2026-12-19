@@ -4,7 +4,6 @@ registerTool({
   name: "cppreference",
   description:
     "Fetch C++ reference documentation from cppreference.com. Use this for C++ standard library questions (std::vector, std::map, algorithms, etc.).",
-  icon: "C",
   parameters: {
     type: "object",
     properties: {

@@ -4,7 +4,6 @@ registerTool({
   name: "programming_help",
   description:
     "Fetch programming documentation for any language/platform. Supports MDN (JS/TS/CSS/HTML), Python docs, Rust docs, Go docs, C# docs, cppreference, and general fallback search.",
-  icon: "\u003C\u002F\u003E",
   parameters: {
     type: "object",
     properties: {

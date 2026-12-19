@@ -5,6 +5,7 @@
   import { RETRY_ICON } from "../lib/icons.js";
   import { onDestroy } from "svelte";
   import { slide } from "svelte/transition";
+  import ToolIcon from "./ToolIcon.svelte";
   import { ioSettings, setIoSetting } from "../lib/ioSettings.js";
   import { refreshModel } from "../lib/chat.js";
   import {
@@ -591,7 +592,7 @@
                         {#each group.tools as tool (tool.name)}
                           <div class="perm-item" data-tool={tool.name}>
                             <div class="perm-item-left">
-                              <span class="perm-item-icon">{tool.icon}</span>
+                              <span class="perm-item-icon"><ToolIcon name={tool.name} /></span>
                               <span class="perm-item-name">{tool.displayName}</span>
                               <span class="perm-item-info" data-tip={tool.description || undefined}>&#x24D8;</span>
                             </div>

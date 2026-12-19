@@ -168,7 +168,6 @@ export function listTools() {
     return {
       name,
       displayName: tool.displayName || DISPLAY_NAMES[name] || name,
-      icon: tool.icon || "?",
       description: tool.description || "",
       permission: getPermission(name),
       category: TOOL_CATEGORIES[name] || "other",
@@ -224,5 +223,5 @@ export async function executeTool(name, args) {
 
 export function getInfo(name) {
   const tool = tools[name];
-  return tool ? { name: tool.name, icon: tool.icon } : null;
+  return tool ? { name: tool.name } : null;
 }

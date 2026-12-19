@@ -645,11 +645,29 @@ body.sent .result-container::-webkit-scrollbar-corner {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 9px;
-  color: #bbb;
+  color: #fff;
   flex-shrink: 0;
   line-height: 1;
+}
+
+.tool-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+}
+
+.tool-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tool-call-icon .tool-icon svg {
+  width: 13px;
+  height: 13px;
 }
 
 .tool-call-name {
@@ -1894,8 +1912,13 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  color: #fff;
   flex-shrink: 0;
+}
+
+.perm-item-icon .tool-icon svg {
+  width: 18px;
+  height: 18px;
 }
 
 .perm-item-name {

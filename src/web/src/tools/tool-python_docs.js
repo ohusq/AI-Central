@@ -4,7 +4,6 @@ registerTool({
   name: "python_docs",
   description:
     "Fetch Python documentation from docs.python.org. Use this for Python standard library questions.",
-  icon: "P",
   parameters: {
     type: "object",
     properties: {
