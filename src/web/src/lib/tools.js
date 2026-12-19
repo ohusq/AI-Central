@@ -139,6 +139,29 @@ const DISPLAY_NAMES = {
   shopify_liquid: "Shopify Liquid",
 };
 
+const TOOL_CATEGORIES = {
+  gmail_read: "communication",
+  gmail_send: "communication",
+  weather: "research",
+  wikipedia: "research",
+  news: "research",
+  cppreference: "development",
+  python_docs: "development",
+  html_css: "development",
+  programming_help: "development",
+  shopify_liquid: "development",
+  io_operations: "files",
+  windows_support: "files",
+};
+
+const CATEGORY_ORDER = [
+  { key: "communication", label: "Communication" },
+  { key: "research", label: "Research" },
+  { key: "development", label: "Development" },
+  { key: "files", label: "Files & System" },
+  { key: "other", label: "Other" },
+];
+
 export function listTools() {
   return Object.keys(tools).map((name) => {
     const tool = tools[name];
@@ -148,8 +171,20 @@ export function listTools() {
       icon: tool.icon || "?",
       description: tool.description || "",
       permission: getPermission(name),
+      category: TOOL_CATEGORIES[name] || "other",
     };
   });
+}
+
+export function listToolGroups() {
+  const groups = new Map(
+    CATEGORY_ORDER.map((category) => [category.key, { ...category, tools: [] }]),
+  );
+  for (const tool of listTools()) {
+    const key = groups.has(tool.category) ? tool.category : "other";
+    groups.get(key).tools.push(tool);
+  }
+  return [...groups.values()].filter((group) => group.tools.length > 0);
 }
 
 export function getSchemas() {

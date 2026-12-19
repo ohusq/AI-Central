@@ -1743,17 +1743,130 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   gap: 6px;
 }
 
-.perm-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 .perm-list-empty {
   color: #666;
   font-size: 13px;
   text-align: center;
   padding: 20px 0;
+}
+
+.perm-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.perm-section-head .settings-section-title {
+  margin-bottom: 0;
+}
+
+.perm-category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perm-category {
+  background: #161616;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.perm-category-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  color: #999;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.perm-category-header:hover {
+  background: #1f1f1f;
+  color: #ccc;
+}
+
+.perm-category-header:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: -2px;
+}
+
+.perm-category.expanded .perm-category-header {
+  background: #1f1f1f;
+  color: #e0e0e0;
+  box-shadow: inset 0 -1px 0 #2a2a2a;
+}
+
+.perm-category-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.perm-category-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: #666;
+  transition: transform 0.18s ease, color 0.15s;
+}
+
+.perm-category.expanded .perm-category-chevron {
+  transform: rotate(90deg);
+  color: #999;
+}
+
+.perm-category-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perm-category-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.perm-category-customized {
+  font-size: 10px;
+  font-weight: 500;
+  color: #a56a6a;
+  white-space: nowrap;
+}
+
+.perm-category-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #2a2a2a;
+  color: #999;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.perm-category-body {
+  padding: 8px;
+}
+
+.perm-category-tools {
+  gap: 6px;
 }
 
 .perm-item {
@@ -2019,6 +2132,7 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 
 @media (prefers-reduced-motion: reduce) {
   .perm-reset-chevron,
+  .perm-category-chevron,
   .perm-reset-warning {
     transition: none;
     animation: none;

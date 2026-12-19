@@ -1,9 +1,10 @@
 <script>
   import { closeModal, modelName, modals, openModal } from "../lib/stores.js";
   import { gmailStatus, handleGmailAction } from "../lib/gmail.js";
-  import { listTools, resetPermissions, setPermission } from "../lib/tools.js";
+  import { listTools, listToolGroups, resetPermissions, setPermission } from "../lib/tools.js";
   import { RETRY_ICON } from "../lib/icons.js";
   import { onDestroy } from "svelte";
+  import { slide } from "svelte/transition";
   import { ioSettings, setIoSetting } from "../lib/ioSettings.js";
   import { refreshModel } from "../lib/chat.js";
   import {
@@ -24,8 +25,15 @@
     vaultStatus,
   } from "../lib/vault.js";
 
+  const reduceMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   let tab = "services";
   let permissions = [];
+  let permissionGroups = [];
+  let expandedCategories = {};
+  let categoriesInitialized = false;
   let showResetConfirm = false;
   let resetNote = "";
   let resetNoteTimer = null;
@@ -54,6 +62,10 @@
   $: if ($modals.settings && tab === "ai") refreshProviderStatus();
   $: if ($modals.settings) refreshVaultStatus();
   $: if (!$modals.settings || tab !== "permissions") showResetConfirm = false;
+  $: if (!$modals.settings) {
+    expandedCategories = {};
+    categoriesInitialized = false;
+  }
   $: customizedCount = permissions.filter((tool) => tool.permission !== "ask").length;
 
   $: openRouterActive = $providerStatus.provider === "openrouter";
@@ -69,11 +81,20 @@
 
   function loadPermissions() {
     permissions = listTools();
+    permissionGroups = listToolGroups();
+    if (!categoriesInitialized && permissionGroups.length > 0) {
+      expandedCategories = { [permissionGroups[0].key]: true };
+      categoriesInitialized = true;
+    }
   }
 
   function updatePermission(name, value) {
     setPermission(name, value);
     loadPermissions();
+  }
+
+  function toggleCategory(key) {
+    expandedCategories = expandedCategories[key] ? {} : { [key]: true };
   }
 
   function cancelReset() {
@@ -527,39 +548,79 @@
 
       <div class="tab-content" class:active={tab === "permissions"} id="tab-permissions">
         <div class="settings-section">
-          <div class="settings-section-title">Tool Permissions</div>
-          <div class="perm-list" id="perm-list">
-            {#if permissions.length === 0}
-              <div class="perm-list-empty">No tools registered.</div>
-            {:else}
-              {#each permissions as tool (tool.name)}
-                <div class="perm-item" data-tool={tool.name}>
-                  <div class="perm-item-left">
-                    <span class="perm-item-icon">{tool.icon}</span>
-                    <span class="perm-item-name">{tool.displayName}</span>
-                    <span class="perm-item-info" data-tip={tool.description || undefined}>&#x24D8;</span>
-                  </div>
-                  <div class="perm-item-actions">
-                    <button
-                      class="perm-toggle-btn"
-                      class:active-ask={tool.permission === "ask"}
-                      on:click={() => updatePermission(tool.name, "ask")}
-                    >Ask</button>
-                    <button
-                      class="perm-toggle-btn"
-                      class:active-allow={tool.permission === "always"}
-                      on:click={() => updatePermission(tool.name, "always")}
-                    >Allow</button>
-                    <button
-                      class="perm-toggle-btn"
-                      class:active-deny={tool.permission === "never"}
-                      on:click={() => updatePermission(tool.name, "never")}
-                    >Deny</button>
-                  </div>
+          <div class="perm-section-head">
+            <div class="settings-section-title">Tool Permissions</div>
+          </div>
+          {#if permissionGroups.length === 0}
+            <div class="perm-list-empty">No tools registered.</div>
+          {:else}
+            <div class="perm-category-list" id="perm-list">
+              {#each permissionGroups as group (group.key)}
+                {@const customized = group.tools.filter((tool) => tool.permission !== "ask").length}
+                <div class="perm-category" class:expanded={expandedCategories[group.key]}>
+                  <button
+                    type="button"
+                    class="perm-category-header"
+                    id={`perm-category-${group.key}`}
+                    aria-expanded={!!expandedCategories[group.key]}
+                    aria-controls={`perm-category-body-${group.key}`}
+                    on:click={() => toggleCategory(group.key)}
+                  >
+                    <span class="perm-category-heading">
+                      <svg class="perm-category-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M7.5 5l5 5-5 5" />
+                      </svg>
+                      <span class="perm-category-label">{group.label}</span>
+                    </span>
+                    <span class="perm-category-meta">
+                      {#if customized > 0}
+                        <span class="perm-category-customized">{customized} customized</span>
+                      {/if}
+                      <span class="perm-category-count">{group.tools.length}</span>
+                    </span>
+                  </button>
+                  {#if expandedCategories[group.key]}
+                    <div
+                      class="perm-category-body"
+                      id={`perm-category-body-${group.key}`}
+                      role="region"
+                      aria-labelledby={`perm-category-${group.key}`}
+                      transition:slide={{ duration: reduceMotion ? 0 : 180 }}
+                    >
+                      <div class="perm-list perm-category-tools">
+                        {#each group.tools as tool (tool.name)}
+                          <div class="perm-item" data-tool={tool.name}>
+                            <div class="perm-item-left">
+                              <span class="perm-item-icon">{tool.icon}</span>
+                              <span class="perm-item-name">{tool.displayName}</span>
+                              <span class="perm-item-info" data-tip={tool.description || undefined}>&#x24D8;</span>
+                            </div>
+                            <div class="perm-item-actions">
+                              <button
+                                class="perm-toggle-btn"
+                                class:active-ask={tool.permission === "ask"}
+                                on:click={() => updatePermission(tool.name, "ask")}
+                              >Ask</button>
+                              <button
+                                class="perm-toggle-btn"
+                                class:active-allow={tool.permission === "always"}
+                                on:click={() => updatePermission(tool.name, "always")}
+                              >Allow</button>
+                              <button
+                                class="perm-toggle-btn"
+                                class:active-deny={tool.permission === "never"}
+                                on:click={() => updatePermission(tool.name, "never")}
+                              >Deny</button>
+                            </div>
+                          </div>
+                        {/each}
+                      </div>
+                    </div>
+                  {/if}
                 </div>
               {/each}
-            {/if}
-          </div>
+            </div>
+          {/if}
         </div>
 
         <div class="perm-reset-zone">
