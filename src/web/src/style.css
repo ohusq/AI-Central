@@ -1955,7 +1955,7 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 
 .io-switch input:checked + .io-switch-track::after {
   transform: translateX(16px);
-  background: #66aaff;
+  background: #e3f0ff;
 }
 
 .io-switch input:focus-visible + .io-switch-track {
