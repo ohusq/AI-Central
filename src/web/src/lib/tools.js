@@ -12,10 +12,20 @@ let permissionToolName = null;
 export function loadPermissions() {
   try {
     const data = localStorage.getItem(PERMISSIONS_KEY);
-    if (data) permissions = JSON.parse(data);
+    permissions = data ? JSON.parse(data) : {};
   } catch {
     permissions = {};
   }
+}
+
+export function resetPermissions() {
+  permissions = {};
+  try {
+    localStorage.removeItem(PERMISSIONS_KEY);
+  } catch {
+    // Storage can be disabled; clear in-memory permissions only.
+  }
+  loadPermissions();
 }
 
 function savePermissions() {

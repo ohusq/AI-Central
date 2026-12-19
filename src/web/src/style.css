@@ -1881,6 +1881,150 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   color: #e06666;
 }
 
+/* ── Permission reset ─────────────────────────────────────────────────────── */
+
+.perm-reset-zone {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #2a2a2a;
+}
+
+.perm-reset-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #5a2a2a;
+  background: #1a1a1a;
+  color: #e06666;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.perm-reset-btn:hover,
+.perm-reset-btn[aria-expanded="true"] {
+  background: rgba(224, 102, 102, 0.08);
+  border-color: #6a3232;
+}
+
+.perm-reset-btn:focus-visible {
+  outline: 2px solid #e06666;
+  outline-offset: 2px;
+}
+
+.perm-reset-btn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.perm-reset-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.perm-reset-icon svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.perm-reset-btn-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.perm-reset-count {
+  font-size: 11px;
+  font-weight: 400;
+  color: #a56a6a;
+  white-space: nowrap;
+}
+
+.perm-reset-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.perm-reset-chevron.open {
+  transform: rotate(180deg);
+}
+
+.perm-reset-warning {
+  margin-top: 8px;
+  padding: 14px;
+  background: rgba(224, 102, 102, 0.06);
+  border: 1px solid #5a2a2a;
+  border-radius: 10px;
+  animation: resetWarnIn 0.18s ease;
+}
+
+@keyframes resetWarnIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.perm-reset-warning-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e06666;
+  margin-bottom: 4px;
+}
+
+.perm-reset-warning-text {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #999;
+  margin: 0 0 12px;
+}
+
+.perm-reset-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.perm-reset-confirm {
+  background: #3a1a1a;
+  border-color: #6a2a2a;
+  color: #e06666;
+}
+
+.perm-reset-confirm:hover {
+  background: #4a2020;
+  border-color: #8a3535;
+  color: #f08080;
+}
+
+.perm-reset-note {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #66dd66;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perm-reset-chevron,
+  .perm-reset-warning {
+    transition: none;
+    animation: none;
+  }
+}
+
 /* ── File access toggles ────────────────────────────────────────────────────── */
 
 .io-toggle {

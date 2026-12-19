@@ -1,6 +1,5 @@
 <script>
   import { conversations, currentConversationId, isStreaming } from "../lib/stores.js";
-  import { loadPermissions } from "../lib/tools.js";
   import { newChat } from "../lib/chat.js";
   import ConversationItem from "./ConversationItem.svelte";
 
@@ -20,12 +19,6 @@
       document.body.classList.remove("sidebar-open");
     }, 200);
   }
-
-  function resetPermissions() {
-    if (!confirm("Reset all tool permissions?")) return;
-    localStorage.removeItem("ai-central-permissions");
-    loadPermissions();
-  }
 </script>
 
 <div class="sidebar-hover-trigger" role="presentation" on:mouseenter={open}></div>
@@ -40,14 +33,6 @@
     <div class="sidebar-header">
       <span class="sidebar-title">Conversations</span>
       <div style="display: flex; gap: 4px">
-        <button
-          class="new-chat-btn"
-          title="Reset tool permissions"
-          style="font-size: 14px; font-weight: 400"
-          on:click={resetPermissions}
-        >
-          &#x267B;
-        </button>
         <button
           class="new-chat-btn"
           id="new-chat-btn"

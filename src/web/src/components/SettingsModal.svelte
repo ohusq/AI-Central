@@ -1,7 +1,9 @@
 <script>
   import { closeModal, modelName, modals, openModal } from "../lib/stores.js";
   import { gmailStatus, handleGmailAction } from "../lib/gmail.js";
-  import { listTools, setPermission } from "../lib/tools.js";
+  import { listTools, resetPermissions, setPermission } from "../lib/tools.js";
+  import { RETRY_ICON } from "../lib/icons.js";
+  import { onDestroy } from "svelte";
   import { ioSettings, setIoSetting } from "../lib/ioSettings.js";
   import { refreshModel } from "../lib/chat.js";
   import {
@@ -24,6 +26,9 @@
 
   let tab = "services";
   let permissions = [];
+  let showResetConfirm = false;
+  let resetNote = "";
+  let resetNoteTimer = null;
   let apiKey = "";
   let providerError = "";
   let providerBusy = false;
@@ -48,6 +53,8 @@
   $: if ($modals.settings && tab === "permissions") loadPermissions();
   $: if ($modals.settings && tab === "ai") refreshProviderStatus();
   $: if ($modals.settings) refreshVaultStatus();
+  $: if (!$modals.settings || tab !== "permissions") showResetConfirm = false;
+  $: customizedCount = permissions.filter((tool) => tool.permission !== "ask").length;
 
   $: openRouterActive = $providerStatus.provider === "openrouter";
   $: openRouterConfigured = $vaultStatus.services.openrouter.configured;
@@ -68,6 +75,21 @@
     setPermission(name, value);
     loadPermissions();
   }
+
+  function cancelReset() {
+    showResetConfirm = false;
+  }
+
+  function confirmReset() {
+    resetPermissions();
+    loadPermissions();
+    showResetConfirm = false;
+    resetNote = "Permissions reset.";
+    clearTimeout(resetNoteTimer);
+    resetNoteTimer = setTimeout(() => (resetNote = ""), 2500);
+  }
+
+  onDestroy(() => clearTimeout(resetNoteTimer));
 
   async function changeProvider(name) {
     providerError = "";
@@ -538,6 +560,51 @@
               {/each}
             {/if}
           </div>
+        </div>
+
+        <div class="perm-reset-zone">
+          <button
+            type="button"
+            class="perm-reset-btn"
+            id="perm-reset-btn"
+            aria-expanded={showResetConfirm}
+            aria-controls="perm-reset-warning"
+            on:click={() => (showResetConfirm = !showResetConfirm)}
+          >
+            <span class="perm-reset-btn-label">
+              <span class="perm-reset-icon" aria-hidden="true">{@html RETRY_ICON}</span>
+              Reset tool permissions
+            </span>
+            <span class="perm-reset-btn-meta">
+              {#if customizedCount > 0}
+                <span class="perm-reset-count">{customizedCount} customized</span>
+              {/if}
+              <svg class="perm-reset-chevron" class:open={showResetConfirm} viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 7.5l5 5 5-5" />
+              </svg>
+            </span>
+          </button>
+
+          {#if showResetConfirm}
+            <div class="perm-reset-warning" id="perm-reset-warning" role="alert">
+              <div class="perm-reset-warning-title">Reset all tool permissions?</div>
+              <p class="perm-reset-warning-text">
+                Every tool returns to Ask. Any Allow or Deny choices you made will be cleared.
+              </p>
+              <div class="perm-reset-actions">
+                <button type="button" class="modal-btn modal-btn-secondary" id="perm-reset-cancel" on:click={cancelReset}>
+                  Cancel
+                </button>
+                <button type="button" class="modal-btn perm-reset-confirm" id="perm-reset-confirm" on:click={confirmReset}>
+                  Reset permissions
+                </button>
+              </div>
+            </div>
+          {/if}
+
+          {#if resetNote}
+            <div class="perm-reset-note" role="status">{resetNote}</div>
+          {/if}
         </div>
       </div>
     </div>
