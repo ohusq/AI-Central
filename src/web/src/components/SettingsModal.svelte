@@ -589,7 +589,7 @@
             <div class="perm-reset-warning" id="perm-reset-warning" role="alert">
               <div class="perm-reset-warning-title">Reset all tool permissions?</div>
               <p class="perm-reset-warning-text">
-                Every tool returns to Ask. Any Allow or Deny choices you made will be cleared.
+                Every tool returns to Ask. Any "Allow" or "Deny" choices you made will be cleared.
               </p>
               <div class="perm-reset-actions">
                 <button type="button" class="modal-btn modal-btn-secondary" id="perm-reset-cancel" on:click={cancelReset}>
