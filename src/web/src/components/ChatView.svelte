@@ -1,5 +1,5 @@
 <script>
-  import { afterUpdate, tick } from "svelte";
+  import { afterUpdate, onMount, tick } from "svelte";
   import {
     currentConversation,
     displayMessages,
@@ -18,6 +18,50 @@
   let inputEl;
   let container;
   let lastScrollKey = "";
+  let caretLeft = null;
+  let inputFocused = false;
+  let measureCtx = null;
+
+  // Position the fake caret bar at the real text caret: left padding plus
+  // the measured width of the text before the caret, minus scroll offset.
+  function updateCaret() {
+    if (!inputEl) return;
+    const start = inputEl.selectionStart;
+    if (start === null || start !== inputEl.selectionEnd) {
+      caretLeft = null;
+      return;
+    }
+    if (!measureCtx) {
+      measureCtx = document.createElement("canvas").getContext("2d");
+    }
+    const style = getComputedStyle(inputEl);
+    measureCtx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const beforeWidth = measureCtx.measureText(
+      inputEl.value.slice(0, start),
+    ).width;
+    caretLeft =
+      parseFloat(style.paddingLeft) - inputEl.scrollLeft + beforeWidth;
+  }
+
+  function handleFocus() {
+    inputFocused = true;
+    tick().then(updateCaret);
+  }
+
+  function handleBlur() {
+    inputFocused = false;
+    caretLeft = null;
+  }
+
+  function handleSelectionChange() {
+    if (inputFocused && document.activeElement === inputEl) updateCaret();
+  }
+
+  onMount(() => {
+    document.addEventListener("selectionchange", handleSelectionChange);
+    return () =>
+      document.removeEventListener("selectionchange", handleSelectionChange);
+  });
 
   // Tool calls and tool results are written to the conversation while the
   // answer streams. Show them only through the live bubble until it finishes.
@@ -30,6 +74,7 @@
     const text = value.trim();
     if (!text || !$modelAvailable || $isStreaming) return;
     value = "";
+    caretLeft = 16;
     sendMessage(text);
     inputEl?.focus();
   }
@@ -64,14 +109,25 @@
   </div>
 
   <div class="chat-input">
-    <input
-      id="message-input"
-      bind:this={inputEl}
-      bind:value
-      type="text"
-      placeholder="Type your message..."
-      on:keydown={(e) => e.key === "Enter" && submit()}
-    />
+    <div class="message-input-wrap">
+      <input
+        id="message-input"
+        bind:this={inputEl}
+        bind:value
+        type="text"
+        placeholder="Type your message..."
+        on:focus={handleFocus}
+        on:blur={handleBlur}
+        on:input={updateCaret}
+        on:keyup={updateCaret}
+        on:click={updateCaret}
+        on:compositionend={updateCaret}
+        on:keydown={(e) => e.key === "Enter" && submit()}
+      />
+      {#if inputFocused && caretLeft !== null}
+        <span class="fake-caret" style="left: {caretLeft}px" aria-hidden="true"></span>
+      {/if}
+    </div>
     <button
       id="send-btn"
       aria-label="Send"
