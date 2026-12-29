@@ -299,11 +299,9 @@ body.sent .chat-input {
   height: 18px;
   border-radius: 1px;
   background: #ffffff;
-  box-shadow:
-    0 0 6px rgb(255 255 255 / 0.8),
-    0 0 14px rgb(255 255 255 / 0.45);
+  box-shadow: 0 0 3px rgb(255 255 255 / 0.25);
   pointer-events: none;
-  animation: caretFade 2.8s ease-in-out infinite;
+  animation: caretFade 1.2s ease-in-out infinite;
 }
 
 @keyframes caretFade {
