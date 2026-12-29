@@ -5,6 +5,9 @@
   import { handleRetry } from "../lib/chat.js";
 
   export let message;
+  // True for the message just swapped in for its live streaming bubble:
+  // suppress the entrance animations so the swap is invisible (see ChatView).
+  export let settled = false;
 
   function parseArgs(toolCall) {
     try {
@@ -28,7 +31,7 @@
     <span class="message-label">User:</span>{message.content}
   </div>
 {:else}
-  <div class="message ai-message">
+  <div class="message ai-message" class:no-enter-animation={settled}>
     <span class="message-label">AI:</span>
 
     {#each message.toolCalls || [] as toolCall, i (toolCall.id || i)}

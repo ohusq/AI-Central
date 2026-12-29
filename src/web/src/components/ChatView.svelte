@@ -70,6 +70,32 @@
       ? $displayMessages.filter((message) => message.index < $streamStartIndex)
       : $displayMessages;
 
+  // When streaming finishes, the live bubble is swapped for the committed
+  // message. Remember those messages' keys so they can skip their entrance
+  // animations — their content was already on screen as the live bubble, so
+  // replaying them looks like the message reloads when it ends. Keys are
+  // accumulated (never removed while mounted), because dropping the class
+  // from an already-mounted message would restart its animation.
+  let streamStart = null;
+  let settledKeys = new Set();
+  let trackedConvId = undefined;
+  $: {
+    const convId = $currentConversation?.id || null;
+    if (convId !== trackedConvId) {
+      trackedConvId = convId;
+      settledKeys = new Set();
+      streamStart = null;
+    } else if ($isStreaming) {
+      if ($streamStartIndex !== null) streamStart = $streamStartIndex;
+    } else if (streamStart !== null) {
+      const settled = $displayMessages.find(
+        (message) => message.type === "ai" && message.index >= streamStart,
+      );
+      if (settled) settledKeys = new Set(settledKeys).add(settled.key);
+      streamStart = null;
+    }
+  }
+
   function submit() {
     const text = value.trim();
     if (!text || !$modelAvailable || $isStreaming) return;
@@ -98,7 +124,7 @@
         <Greeting />
       {:else}
         {#each visibleMessages as message (message.key)}
-          <Message {message} />
+          <Message {message} settled={settledKeys.has(message.key)} />
         {/each}
       {/if}
 

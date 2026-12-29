@@ -372,7 +372,11 @@ body.sent .chat-input {
 }
 
 .result-container {
-  margin-top: 16px;
+  /* No top margin in the centered empty state: it, plus the greeting's top
+     padding, would push the greeting+input block below screen center
+     (nothing balances it below the input). Sent-state spacing comes from
+     the first message's own margin-top. */
+  margin-top: 0;
 }
 
 body.sent .result-container {
@@ -429,8 +433,10 @@ body.sent .result-container::-webkit-scrollbar-corner {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 60px 20px;
-  padding-bottom: 20px;
+  /* No top padding: body centers .main-container including this padding,
+     so top-only padding offsets the empty-state block downward. The bottom
+     padding is the gap above the input. */
+  padding: 0 20px 20px;
   gap: 12px;
   animation: fadeIn 0.6s ease;
 }
@@ -516,6 +522,13 @@ body.sent .result-container::-webkit-scrollbar-corner {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* The committed message replacing its live streaming bubble: the content
+   was already on screen, so don't replay the entrance animations. */
+.message.no-enter-animation,
+.message.no-enter-animation .response-text {
+  animation: none;
 }
 
 .markdown-body {
