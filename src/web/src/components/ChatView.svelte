@@ -69,15 +69,20 @@
       bind:this={inputEl}
       bind:value
       type="text"
-      placeholder="Type your message here..."
+      placeholder="Type your message..."
       on:keydown={(e) => e.key === "Enter" && submit()}
     />
     <button
       id="send-btn"
-      disabled={!$modelAvailable || $isStreaming}
+      aria-label="Send"
+      title="Send"
+      disabled={!value.trim() || !$modelAvailable || $isStreaming}
       on:click={submit}
     >
-      Send
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m5 12 7-7 7 7" />
+        <path d="M12 19V5" />
+      </svg>
     </button>
   </div>
 </div>

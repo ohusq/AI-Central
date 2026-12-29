@@ -3,8 +3,9 @@
 }
 
 body {
-  font-family: "Montserrat", Arial, sans-serif;
-  background-color: rgb(30, 30, 30);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: #09090b;
+  font-size: 14px;
   margin: 0;
   min-height: 100vh;
   display: flex;
@@ -27,7 +28,7 @@ body.setup-mode {
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
-  background-color: rgb(30, 30, 30);
+  background-color: #09090b;
 }
 
 body.setup-mode #app {
@@ -86,8 +87,8 @@ body.sent .chat-container {
   height: 100vh;
   width: 320px;
   z-index: 1000;
-  background: #151515;
-  border-right: 1px solid #2a2a2a;
+  background: #111113;
+  border-right: 1px solid rgb(255 255 255 / 0.1);
   transform: translateX(-290px);
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
@@ -248,12 +249,14 @@ body.sent .chat-container {
   display: flex;
   align-items: center;
   gap: 0;
-  background: #1a1a1a;
-  border: 1px solid #333;
-  border-radius: 16px;
+  width: min(100%, 576px);
+  margin-inline: auto;
+  background: rgb(24 24 27 / 0.9);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 999px;
   padding: 4px;
   flex-shrink: 0;
-  transition: border-color 0.2s;
+  transition: box-shadow 0.15s;
 }
 
 body.sent .chat-input {
@@ -261,62 +264,70 @@ body.sent .chat-input {
 }
 
 .chat-input:focus-within {
-  border-color: #555;
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 0.5);
 }
 
 #message-input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
-  color: #e0e0e0;
-  font-size: 15px;
-  padding: 12px 16px;
+  color: #e4e4e7;
+  font-size: 14px;
+  padding: 10px 16px;
   font-family: inherit;
 }
 
 #message-input::placeholder {
-  color: #666;
+  color: #71717a;
 }
 
 #send-btn {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border: none;
-  border-radius: 12px;
-  background: #2a2a2a;
-  color: #bbb;
-  font-size: 0;
+  border-radius: 999px;
+  background: #27272a;
+  color: #e4e4e7;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   margin-right: 4px;
+  padding: 0;
   transition:
-    background 0.2s,
-    color 0.2s;
+    background 0.15s,
+    color 0.15s,
+    opacity 0.15s;
 }
 
-#send-btn::after {
-  content: "";
+#send-btn svg {
+  width: 16px;
+  height: 16px;
   display: block;
-  width: 20px;
-  height: 20px;
-  background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4l-8 8h5v8h6v-8h5z'/%3E%3C/svg%3E")
-    center/contain no-repeat;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4l-8 8h5v8h6v-8h5z'/%3E%3C/svg%3E")
-    center/contain no-repeat;
 }
 
-#send-btn:hover {
-  background: #3a3a3a;
-  color: #fff;
+#send-btn:hover:not(:disabled) {
+  background: #3f3f46;
+  color: #fafafa;
 }
 
-#send-btn:active {
-  background: #4a4a4a;
+#send-btn:active:not(:disabled) {
+  background: #52525b;
+}
+
+#send-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 0.5);
+}
+
+#send-btn:disabled {
+  background: transparent;
+  color: #52525b;
+  cursor: default;
+  opacity: 0.6;
 }
 
 .result-container {
@@ -392,8 +403,8 @@ body.sent .result-container::-webkit-scrollbar-corner {
 }
 
 .welcome-greeting .greeting-sub {
-  font-size: 13px;
-  color: #666;
+  font-size: 12px;
+  color: #71717a;
   font-weight: 400;
 }
 
@@ -423,9 +434,9 @@ body.sent .result-container::-webkit-scrollbar-corner {
 }
 
 .user-message {
-  background: #1e1e1e;
-  border: 1px solid #333;
-  color: #ccc;
+  background: #111113;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  color: #d4d4d8;
 }
 
 /* Keep the initial offset, but don't stack a margin on top of the flex gap
@@ -435,9 +446,9 @@ body.sent .result-container::-webkit-scrollbar-corner {
 }
 
 .ai-message {
-  background: #1a1a1a;
-  border: 1px solid #2a2a2a;
-  color: #e0e0e0;
+  background: #111113;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  color: #e4e4e7;
 }
 
 .reasoning-text {
@@ -1000,22 +1011,26 @@ body.sent .result-container::-webkit-scrollbar-corner {
   z-index: 1002;
   width: 36px;
   height: 36px;
-  border: 1px solid #333;
-  border-radius: 10px;
-  background: #1e1e1e;
-  color: #888;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #71717a;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.15s, color 0.15s;
   padding: 0;
 }
 
 .settings-btn:hover {
-  background: #2a2a2a;
-  color: #ccc;
-  border-color: #555;
+  background: rgb(255 255 255 / 0.06);
+  color: #e4e4e7;
+}
+
+.settings-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 0.5);
 }
 
 .settings-btn svg {
@@ -1049,19 +1064,13 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 }
 
 .modal-box {
-  background: #1e1e1e;
-  border: 1px solid #444;
-  border-radius: 16px;
+  background: #111113;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 12px;
   padding: 0;
-  max-width: 480px;
+  max-width: 420px;
   width: 90%;
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
-  transform: scale(0.92);
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.modal-overlay.active .modal-box {
-  transform: scale(1);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 }
 
 .modal-box-sm {
@@ -1072,61 +1081,105 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 22px 12px;
-  border-bottom: 1px solid #2a2a2a;
+  padding: 16px 20px 12px;
 }
 
 .modal-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: #e0e0e0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fafafa;
 }
 
 .modal-close {
   background: none;
   border: none;
-  color: #777;
-  font-size: 22px;
+  color: #71717a;
   cursor: pointer;
-  padding: 0;
+  padding: 4px;
   line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
   transition: color 0.15s;
 }
 
 .modal-close:hover {
-  color: #e0e0e0;
+  color: #e4e4e7;
 }
 
 .modal-close:focus-visible {
-  outline: 2px solid #777;
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: none;
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 0.5);
 }
 
 .modal-body {
-  padding: 18px 22px 22px;
+  padding: 16px 20px 20px;
 }
 
 .modal-input {
   width: 100%;
-  background: #151515;
-  border: 1px solid #333;
-  border-radius: 10px;
-  padding: 12px 14px;
-  color: #e0e0e0;
+  background: #18181b;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: #e4e4e7;
   font-size: 14px;
   font-family: inherit;
   outline: none;
-  transition: border-color 0.2s;
+  transition: box-shadow 0.15s;
   box-sizing: border-box;
 }
 
 .modal-input:focus {
-  border-color: #555;
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 0.5);
 }
 
 .modal-input::placeholder {
-  color: #555;
+  color: #52525b;
+}
+
+/* API key entry with mask/unmask toggle */
+.api-key-field {
+  position: relative;
+}
+
+.api-key-field .modal-input {
+  padding-right: 40px;
+}
+
+.api-key-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: #71717a;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.15s;
+}
+
+.api-key-toggle:hover {
+  color: #e4e4e7;
+}
+
+.api-key-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 0.5);
+}
+
+.api-key-toggle svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .modal-select {
@@ -1154,49 +1207,53 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 }
 
 .modal-btn {
-  padding: 9px 18px;
-  border-radius: 10px;
-  border: 1px solid #444;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid rgb(255 255 255 / 0.1);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   font-family: inherit;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
 .modal-btn-primary {
-  background: #1a3a5a;
-  border-color: #2a5a8a;
-  color: #8ab4f8;
+  background: #fafafa;
+  border-color: transparent;
+  color: #09090b;
 }
 
-.modal-btn-primary:hover {
-  background: #1e4568;
-  border-color: #3a7aaa;
+.modal-btn-primary:hover:not(:disabled) {
+  background: #e4e4e7;
+}
+
+.modal-btn:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 .modal-btn:focus-visible {
-  outline: 2px solid #777;
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 0.5);
 }
 
 .modal-btn-secondary {
-  background: #2a2a2a;
-  border-color: #444;
-  color: #bbb;
+  background: transparent;
+  color: #d4d4d8;
 }
 
-.modal-btn-secondary:hover {
-  background: #3a3a3a;
-  color: #e0e0e0;
+.modal-btn-secondary:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.06);
+  color: #fafafa;
 }
 
 .modal-error {
-  color: #e06666;
+  color: #f87171;
   font-size: 12px;
   margin-top: 8px;
   min-height: 16px;
-  background: rgba(224, 102, 102, 0.08);
+  background: rgb(239 68 68 / 0.1);
+  border: 1px solid rgb(239 68 68 / 0.2);
   border-radius: 6px;
   padding: 6px 10px;
   display: none;
@@ -1218,11 +1275,11 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 }
 
 .settings-section-title {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: #666;
+  letter-spacing: 0.05em;
+  color: #71717a;
   margin-bottom: 12px;
 }
 
@@ -1230,11 +1287,11 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
-  background: #1a1a1a;
-  border: 1px solid #2a2a2a;
-  border-radius: 12px;
-  transition: border-color 0.2s;
+  padding: 12px;
+  background: #111113;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 8px;
+  transition: box-shadow 0.15s;
 }
 
 .service-card-left {
@@ -1251,15 +1308,21 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 }
 
 .service-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: #2a2a2a;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.06);
+  color: #a1a1aa;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
   flex-shrink: 0;
+}
+
+.service-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .service-info {
@@ -1270,57 +1333,70 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 
 .service-name {
   font-size: 14px;
-  font-weight: 600;
-  color: #e0e0e0;
+  font-weight: 500;
+  color: #fafafa;
 }
 
 .service-status {
   font-size: 12px;
-  color: #777;
+  color: #71717a;
 }
 
 .service-btn {
-  padding: 7px 16px;
-  border-radius: 8px;
-  border: 1px solid #444;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.1);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   font-family: inherit;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
-  background: #2a2a2a;
-  color: #bbb;
+  background: #27272a;
+  color: #e4e4e7;
+  white-space: nowrap;
 }
 
-.service-btn:hover {
-  background: #3a3a3a;
-  color: #e0e0e0;
+.service-btn:hover:not(:disabled) {
+  background: #3f3f46;
+  color: #fafafa;
 }
 
+.service-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 0.5);
+}
+
+/* Active provider: muted red pill */
 .service-btn.connected {
-  background: #2a1a1a;
-  border-color: #5a2a2a;
-  color: #e06666;
+  background: rgb(239 68 68 / 0.1);
+  border-color: rgb(239 68 68 / 0.2);
+  color: #f87171;
 }
 
-.service-btn.connected:hover {
-  background: #3a2020;
+.service-btn.connected:hover:not(:disabled) {
+  background: rgb(239 68 68 / 0.1);
+  color: #f87171;
 }
 
 .service-btn-remove {
-  border-color: #593737;
-  color: #e08080;
+  background: transparent;
+  border-color: rgb(239 68 68 / 0.2);
+  color: #f87171;
 }
 
-.service-btn-remove:hover {
-  background: #3a2020;
-  border-color: #754545;
-  color: #f0aaaa;
+.service-btn-remove:hover:not(:disabled) {
+  background: rgb(239 68 68 / 0.1);
+  color: #f87171;
 }
 
 .service-btn:disabled {
   cursor: wait;
   opacity: 0.6;
+}
+
+.service-btn.connected:disabled {
+  cursor: default;
+  opacity: 1;
 }
 
 /* ── Model provider settings ───────────────────────────────────────────────── */
@@ -1332,23 +1408,22 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 }
 
 .provider-card.active {
-  border-color: #3a6a9a;
-  background: #1a2028;
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 0.5);
 }
 
 .provider-note {
-  color: #888;
+  color: #71717a;
   font-size: 12px;
   line-height: 1.5;
   margin: 8px 0 12px;
 }
 
 .provider-note a {
-  color: #58a6ff;
+  color: #60a5fa;
 }
 
 .provider-note strong {
-  color: #bbb;
+  color: #d4d4d8;
   font-weight: 500;
 }
 
@@ -1368,7 +1443,7 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   overflow-y: auto;
   overscroll-behavior: contain;
   isolation: isolate;
-  background-color: rgb(30, 30, 30);
+  background-color: #09090b;
   color: #e0e0e0;
 }
 
@@ -1721,8 +1796,8 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   display: block;
   font-size: 12px;
   font-weight: 500;
-  color: #999;
-  margin-bottom: 5px;
+  color: #a1a1aa;
+  margin-bottom: 6px;
 }
 
 .connect-help {
@@ -1743,18 +1818,11 @@ body:has(.permission-overlay.active) .modal-overlay.active {
   display: flex;
   flex-wrap: nowrap;
   gap: 0;
-  padding: 0 22px;
-  border-bottom: 1px solid #3a3a3a;
+  padding: 0 12px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-behavior: smooth;
   scrollbar-width: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-tabs {
-    scroll-behavior: auto;
-  }
 }
 
 .settings-tabs::-webkit-scrollbar {
@@ -1762,38 +1830,38 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 }
 
 .settings-tab {
-  padding: 10px 18px;
-  font-size: 13px;
+  /* Compact (px-2.5 text-xs) so all five tabs fit the 420px modal without
+     clipping "File Access"; overflow-x above remains as a narrow-screen
+     fallback with the scrollbar hidden. */
+  padding: 8px 10px;
+  font-size: 12px;
   font-weight: 500;
-  color: #777;
+  color: #71717a;
   background: none;
   border: none;
   cursor: pointer;
   font-family: inherit;
-  
-  /* Use an inset box-shadow instead of a border */
-  box-shadow: inset 0 -2px 0 transparent; 
+  box-shadow: inset 0 -1px 0 transparent;
   transition: color 0.15s, box-shadow 0.15s;
-  
-  /* Remove margin-bottom entirely */
   flex-shrink: 0;
   white-space: nowrap;
 }
 
 .settings-tab:hover {
-  color: #bbb;
-  box-shadow: inset 0 -2px 0 #555;
+  color: #d4d4d8;
+  box-shadow: inset 0 -1px 0 #3f3f46;
 }
 
 .settings-tab.active {
-  color: #e0e0e0;
-  box-shadow: inset 0 -2px 0 #ccc;
+  color: #fafafa;
+  box-shadow: inset 0 -1px 0 #fafafa;
 }
 
 .settings-tab:focus-visible {
-  outline: 2px solid #555;
-  outline-offset: -2px;
-  border-radius: 4px;
+  outline: none;
+  box-shadow:
+    inset 0 -1px 0 #fafafa,
+    0 0 0 1px rgb(59 130 246 / 0.5);
 }
 
 .tab-content {
@@ -1808,11 +1876,9 @@ body:has(.permission-overlay.active) .modal-overlay.active {
 @keyframes tabFadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 

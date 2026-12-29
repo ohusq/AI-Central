@@ -66,7 +66,14 @@ export async function refreshProviderStatus() {
       provider: "lmstudio",
       customLocal: false,
       localUrl: LOCAL_URL_FALLBACK,
-      error: err.message || "Could not reach the AI Central server",
+      // A TypeError here means fetch never reached the server (browser tab
+      // outlived the backend, wrong port, ...). Its raw message differs per
+      // browser ("NetworkError when attempting to fetch resource." in
+      // Firefox), so show an actionable one instead.
+      error:
+        err instanceof TypeError
+          ? "Could not reach the AI Central server on port 8080. Make sure it is running (uv run python server.py), then reopen Settings."
+          : err.message || "Could not reach the AI Central server",
     });
     return get(providerStatus);
   }

@@ -30,7 +30,7 @@
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let tab = "services";
+  let tab = "ai";
   let permissions = [];
   let permissionGroups = [];
   let expandedCategories = {};
@@ -39,6 +39,7 @@
   let resetNote = "";
   let resetNoteTimer = null;
   let apiKey = "";
+  let showApiKey = false;
   let providerError = "";
   let providerBusy = false;
 
@@ -59,13 +60,20 @@
     { key: "outside", label: "Allow named outside paths", desc: "Allow exact files or folders you mention, e.g. your Desktop" },
   ];
 
+  let aiModelsChecked = false;
+
   $: if ($modals.settings && tab === "permissions") loadPermissions();
-  $: if ($modals.settings && tab === "ai") refreshProviderStatus();
+  $: if ($modals.settings && tab === "ai" && !aiModelsChecked) {
+    aiModelsChecked = true;
+    loadAiTabModels();
+  }
   $: if ($modals.settings) refreshVaultStatus();
   $: if (!$modals.settings || tab !== "permissions") showResetConfirm = false;
   $: if (!$modals.settings) {
     expandedCategories = {};
     categoriesInitialized = false;
+    showApiKey = false;
+    aiModelsChecked = false;
   }
   $: customizedCount = permissions.filter((tool) => tool.permission !== "ask").length;
 
@@ -161,6 +169,7 @@
     try {
       await setupOpenRouter(apiKey.trim());
       apiKey = "";
+      showApiKey = false;
       await refreshVaultStatus();
       await refreshModel();
     } catch (err) {
@@ -261,6 +270,27 @@
     }
   }
 
+  // Models normally load at startup, unlock, and provider change. If that
+  // first attempt failed (e.g. the backend was not reachable yet), retry when
+  // the AI Provider tab is opened instead of leaving the dropdown empty.
+  async function loadAiTabModels() {
+    await refreshProviderStatus();
+    await refreshVaultStatus();
+    const needsModels =
+      $providerStatus.provider === "openrouter" || $providerStatus.customLocal;
+    if (needsModels && $vaultStatus.unlocked && !$availableModels.length) {
+      await refreshModel();
+    }
+  }
+
+  function selectTab(next) {
+    tab = next;
+    if (next === "ai" && !$availableModels.length) {
+      aiModelsChecked = true;
+      loadAiTabModels();
+    }
+  }
+
   function handleModelChange(event) {
     saveSelectedModel(event?.currentTarget?.value ?? $selectedModel);
   }
@@ -290,14 +320,19 @@
   <div class="modal-box">
     <div class="modal-header">
       <span class="modal-title">Settings</span>
-      <button class="modal-close" id="settings-close-btn" on:click={() => closeModal("settings")}>&times;</button>
+      <button class="modal-close" id="settings-close-btn" aria-label="Close" on:click={() => closeModal("settings")}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
     </div>
     <div class="settings-tabs" on:wheel|nonpassive={handleSettingsTabsWheel}>
-      <button class="settings-tab" data-tab="ai" class:active={tab === "ai"} on:click={() => (tab = "ai")}>AI Provider</button>
-      <button class="settings-tab" data-tab="services" class:active={tab === "services"} on:click={() => (tab = "services")}>Services</button>
-      <button class="settings-tab" data-tab="security" class:active={tab === "security"} on:click={() => (tab = "security")}>Security</button>
-      <button class="settings-tab" data-tab="permissions" class:active={tab === "permissions"} on:click={() => (tab = "permissions")}>Permissions</button>
-      <button class="settings-tab" data-tab="files" class:active={tab === "files"} on:click={() => (tab = "files")}>File Access</button>
+      <button class="settings-tab" data-tab="ai" class:active={tab === "ai"} on:click={() => selectTab("ai")}>AI Provider</button>
+      <button class="settings-tab" data-tab="services" class:active={tab === "services"} on:click={() => selectTab("services")}>Services</button>
+      <button class="settings-tab" data-tab="security" class:active={tab === "security"} on:click={() => selectTab("security")}>Security</button>
+      <button class="settings-tab" data-tab="permissions" class:active={tab === "permissions"} on:click={() => selectTab("permissions")}>Permissions</button>
+      <button class="settings-tab" data-tab="files" class:active={tab === "files"} on:click={() => selectTab("files")}>File Access</button>
     </div>
     <div class="modal-body">
       <div class="tab-content" class:active={tab === "ai"} id="tab-ai">
@@ -306,7 +341,12 @@
           <div class="provider-list">
             <div class="service-card provider-card" class:active={$providerStatus.provider === "lmstudio"}>
               <div class="service-card-left">
-                <span class="service-icon">&#x1F3E0;</span>
+                <span class="service-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    <polyline points="9 22 9 12 15 12 15 22" />
+                  </svg>
+                </span>
                 <div class="service-info">
                   <span class="service-name">{$providerStatus.customLocal ? "OpenAI-compatible" : "LM Studio"}</span>
                   <span class="service-status">
@@ -320,7 +360,7 @@
                 <button
                   class="service-btn"
                   class:connected={$providerStatus.provider === "lmstudio"}
-                  disabled={providerBusy}
+                  disabled={providerBusy || $providerStatus.provider === "lmstudio"}
                   on:click={() => changeProvider("lmstudio")}
                 >{$providerStatus.provider === "lmstudio" ? "Active" : "Use"}</button>
               </div>
@@ -328,7 +368,11 @@
 
             <div class="service-card provider-card" class:active={openRouterActive}>
               <div class="service-card-left">
-                <span class="service-icon">&#x2601;</span>
+                <span class="service-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                  </svg>
+                </span>
                 <div class="service-info">
                   <span class="service-name">OpenRouter</span>
                   <span class="service-status">
@@ -344,7 +388,7 @@
                 <button
                   class="service-btn"
                   class:connected={openRouterActive}
-                  disabled={providerBusy}
+                  disabled={providerBusy || openRouterActive}
                   on:click={handleOpenRouterAction}
                 >{openRouterActionLabel}</button>
                 {#if openRouterConfigured}
@@ -370,15 +414,38 @@
             {#if $vaultStatus.unlocked}
               <div class="connect-field">
                 <label class="connect-label" for="provider-api-key">API key</label>
-                <input
-                  type="password"
-                  id="provider-api-key"
-                  class="modal-input"
-                  bind:value={apiKey}
-                  placeholder="sk-or-v1-..."
-                  autocomplete="off"
-                  on:keydown={(e) => e.key === "Enter" && saveOpenRouterKey()}
-                />
+                <div class="api-key-field">
+                  <input
+                    type={showApiKey ? "text" : "password"}
+                    id="provider-api-key"
+                    class="modal-input"
+                    bind:value={apiKey}
+                    placeholder="sk-or-v1-..."
+                    autocomplete="off"
+                    on:keydown={(e) => e.key === "Enter" && saveOpenRouterKey()}
+                  />
+                  <button
+                    type="button"
+                    class="api-key-toggle"
+                    aria-label={showApiKey ? "Hide API key" : "Show API key"}
+                    title={showApiKey ? "Hide API key" : "Show API key"}
+                    on:click={() => (showApiKey = !showApiKey)}
+                  >
+                    {#if showApiKey}
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    {:else}
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+                        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+                        <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+                        <path d="m2 2 20 20" />
+                      </svg>
+                    {/if}
+                  </button>
+                </div>
               </div>
               <div class="modal-actions">
                 <button class="modal-btn modal-btn-primary" id="provider-save-btn" disabled={providerBusy} on:click={saveOpenRouterKey}>

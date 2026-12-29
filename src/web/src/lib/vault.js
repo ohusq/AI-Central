@@ -52,7 +52,10 @@ export async function refreshVaultStatus() {
       keyHint: "",
       gmailEmail: "",
       pendingLegacy: [],
-      error: err.message || "Could not reach the AI Central server",
+      error:
+        err instanceof TypeError
+          ? "Could not reach the AI Central server on port 8080. Make sure it is running, then reopen Settings."
+          : err.message || "Could not reach the AI Central server",
     });
     return get(vaultStatus);
   }
