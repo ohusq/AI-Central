@@ -261,8 +261,8 @@
     }
   }
 
-  function handleModelChange() {
-    saveSelectedModel($selectedModel);
+  function handleModelChange(event) {
+    saveSelectedModel(event?.currentTarget?.value ?? $selectedModel);
   }
 
   function handleSettingsTabsWheel(event) {
@@ -396,20 +396,40 @@
 
         <div class="settings-section">
           <div class="settings-section-title">Model</div>
-          {#if $providerStatus.provider === "openrouter" || $providerStatus.customLocal}
-            <label class="connect-label" for="provider-model">
-              {$providerStatus.provider === "openrouter"
-                ? "OpenRouter model ID"
-                : "OpenAI-compatible model ID"}
-            </label>
+          {#if $providerStatus.provider === "openrouter"}
+            <label class="connect-label" for="provider-model">OpenRouter model</label>
+            <select
+              id="provider-model"
+              class="modal-input modal-select"
+              bind:value={$selectedModel}
+              disabled={!$availableModels.length}
+              on:change={handleModelChange}
+            >
+              {#if !$availableModels.length && !$selectedModel}
+                <option value="" disabled>No models available</option>
+              {/if}
+              {#if $selectedModel && !$availableModels.includes($selectedModel)}
+                <option value={$selectedModel}>{$selectedModel}</option>
+              {/if}
+              {#each $availableModels as model (model)}
+                <option value={model}>{model}</option>
+              {/each}
+            </select>
+            <p class="provider-note">
+              {#if $availableModels.length}
+                Choose from the {$availableModels.length} models available to your key. Your choice is remembered on this device.
+              {:else}
+                No models are available right now.
+              {/if}
+            </p>
+          {:else if $providerStatus.customLocal}
+            <label class="connect-label" for="provider-model">OpenAI-compatible model ID</label>
             <input
               id="provider-model"
               class="modal-input"
               list="provider-model-list"
               bind:value={$selectedModel}
-              placeholder={$providerStatus.provider === "openrouter"
-                ? "openrouter/free"
-                : "model-id"}
+              placeholder="model-id"
               autocomplete="off"
               on:change={handleModelChange}
             />
@@ -419,11 +439,7 @@
               {/each}
             </datalist>
             <p class="provider-note">
-              {#if $providerStatus.provider === "openrouter"}
-                Type to search the {$availableModels.length} models available to your key. Your choice is remembered on this device.
-              {:else}
-                Type to search the {$availableModels.length} models reported by {$providerStatus.localUrl}, or enter a model ID. Your choice is remembered on this device.
-              {/if}
+              Type to search the {$availableModels.length} models reported by {$providerStatus.localUrl}, or enter a model ID. Your choice is remembered on this device.
             </p>
           {:else}
             <p class="provider-note">

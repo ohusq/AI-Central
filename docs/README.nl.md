@@ -77,8 +77,8 @@ Om later van provider te wisselen, open je het instellingenpaneel van AI
 Central en kies je **AI Provider**. Alle opgeslagen inloggegevens delen dezelfde
 versleutelde kluis, beveiligd met het hoofdwachtwoord dat je bij de eerste
 installatie hebt gekozen. Bij LM Studio wordt het geladen model automatisch
-geselecteerd; bij OpenRouter kun je de modellenlijst doorzoeken en een
-model-ID kiezen. Je gekozen OpenRouter-model wordt in de browser onthouden.
+geselecteerd; bij OpenRouter kun je een model kiezen uit de dropdownlijst.
+Je gekozen OpenRouter-model wordt in de browser onthouden.
 
 ## Experimenteel: Ollama en andere OpenAI-compatibele servers
 

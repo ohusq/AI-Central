@@ -78,8 +78,8 @@ Um später den Anbieter zu wechseln, öffne das Einstellungsfenster von AI
 Central und wähle **AI Provider**. Alle gespeicherten Anmeldedaten teilen sich
 denselben verschlüsselten Tresor, geschützt durch das Master-Passwort aus der
 Ersteinrichtung. Bei LM Studio wird das geladene Modell automatisch
-ausgewählt; bei OpenRouter kannst du die Modellliste durchsuchen und eine
-Modell-ID wählen. Dein gewähltes OpenRouter-Modell wird im Browser gespeichert.
+ausgewählt; bei OpenRouter kannst du ein Modell aus der Dropdown-Liste
+auswählen. Dein gewähltes OpenRouter-Modell wird im Browser gespeichert.
 
 ## Experimentell: Ollama und andere OpenAI-kompatible Server
 

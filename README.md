@@ -74,8 +74,8 @@ server.
 To switch providers later, open AI Central's Settings panel and choose
 **AI Provider**. All saved credentials share the encrypted vault, protected by
 the master password you set during first-time setup. With LM Studio the loaded
-model is selected automatically; with OpenRouter you can search the model list
-and choose a model ID. Your selected OpenRouter model is remembered in the
+model is selected automatically; with OpenRouter you can choose a model from
+the dropdown list. Your selected OpenRouter model is remembered in the
 browser.
 
 ## Experimental: Ollama and other OpenAI-compatible servers

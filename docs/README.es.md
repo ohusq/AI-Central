@@ -78,8 +78,8 @@ Para cambiar de proveedor más adelante, abre el panel de ajustes de AI Central
 y elige **AI Provider**. Todas las credenciales guardadas comparten la misma
 caja fuerte cifrada, protegida por la contraseña maestra que creaste en la
 configuración inicial. Con LM Studio, el modelo cargado se selecciona
-automáticamente; con OpenRouter puedes buscar en la lista de modelos y elegir
-un ID de modelo. El modelo de OpenRouter elegido se recuerda en el navegador.
+automáticamente; con OpenRouter puedes elegir un modelo de la lista
+desplegable. El modelo de OpenRouter elegido se recuerda en el navegador.
 
 ## Experimental: Ollama y otros servidores compatibles con OpenAI
 
