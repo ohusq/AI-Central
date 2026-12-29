@@ -298,8 +298,8 @@ body.sent .chat-input {
   width: 2px;
   height: 18px;
   border-radius: 1px;
-  background: #ffffff;
-  box-shadow: 0 0 3px rgb(255 255 255 / 0.25);
+  background: #d4d4d8;
+  box-shadow: 0 0 3px rgb(212 212 216 / 0.2);
   pointer-events: none;
   animation: caretFade 1.2s ease-in-out infinite;
 }
